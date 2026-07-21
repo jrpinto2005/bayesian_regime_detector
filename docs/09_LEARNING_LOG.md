@@ -62,3 +62,23 @@
 - **Follow-up:** No new rule needed — this is the concrete incident that
   [01_ENGINEERING_PHILOSOPHY's Error Philosophy](01_ENGINEERING_PHILOSOPHY.md#error-philosophy)
   ("silent failures are discouraged") already exists to prevent.
+
+## L-002 — A test that only checks a total can pass even when per-category logic is broken
+
+- **Date:** 2026-07-21
+- **Phase:** 3
+- **What happened:** `plot_state_duration_histogram` called `ax.hist()` once, *outside* the per-state
+  loop, combining every regime's run-lengths into a single, mislabeled series. The original test suite
+  (returns axes, uses provided axes, includes a legend, bar heights sum to the total number of runs) all
+  passed anyway.
+- **Why it happened:** The "sum" test only checked the *total* run count across all regimes — a quantity
+  that is identical whether the runs are combined into one series or correctly split into one series per
+  regime. Testing an aggregate is a strictly weaker property than testing the structure that produces it;
+  a completely wrong computation can still land on the right total.
+- **What was learned:** For any function whose entire purpose is "distinguish between N groups," at least
+  one test must verify that N *separate* results exist (e.g., one legend entry or one histogram series
+  per regime), not just an aggregate over all of them combined. `plot_observations_by_regime`'s tests
+  already did this correctly (`len(ax.patches) == n_states * bins`); that should be the default pattern
+  for any "one series per category" plot, written before the aggregate test, not as an afterthought.
+- **Follow-up:** No new documented rule — a testing habit to apply directly the next time a "per-group"
+  visualization is built.

@@ -267,15 +267,43 @@
 
 ---
 
+## D-012 — Forward/Backward recursions computed in log-space, with a hand-implemented log-sum-exp
+
+- **Date:** 2026-07-21
+- **Status:** Accepted (resolves Open Decision OD-A and OD-B)
+- **Phase:** 4
+- **Context:** The Forward algorithm's `α_t(i)` shrinks geometrically over time — a product of ever more
+  probabilities below 1 — and underflows to exactly `0.0` in raw probability space for even moderately
+  long sequences. A numerically stable approach is mandatory, not optional: it is Phase 4's own
+  "Numerical stability" functional requirement, not a nice-to-have.
+- **Alternatives considered:**
+  - Scaling factors (the classical Rabiner 1989 approach) — avoids logarithms in the recursion itself,
+    but requires a second, easy-to-get-wrong bookkeeping mechanism (per-step scaling constants) to
+    recover the actual log-likelihood at the end.
+  - Log-space with `scipy.special.logsumexp` — numerically robust, but delegates the one piece of math
+    this phase exists to teach (the max-subtraction stabilization trick) to a library call.
+  - Log-space with a **hand-implemented** `log_sum_exp` — same robustness, but the stabilization trick is
+    implemented and understood directly, not imported. **Chosen.**
+- **Decision:** The Forward algorithm (and later Backward, Baum-Welch) work entirely in log-space. A
+  small, hand-written `log_sum_exp` function implements `max(x) + log(sum(exp(x - max(x))))` directly.
+  Probability tables use shape `(T, n_states)` — time as the outer axis — matching how
+  `HiddenStateSequence.states` is already time-indexed first, and how the recursion naturally proceeds
+  one time step (one row) at a time.
+- **Rationale:** Unlike [D-010](05_DECISION_LOG.md) (the Gaussian PDF — a standard formula with no
+  learning value specific to this project), numerical stability *is* an explicit learning objective of
+  this phase — the roadmap lists it as a first-class functional requirement. Hand-implementing
+  `log_sum_exp` is exactly the kind of algorithm this project exists to understand, not a re-derivation of
+  an unrelated formula.
+- **Consequences:** `EmissionDistribution`/`GaussianEmission` need a `log_pdf()` method (anticipated in
+  D-010's own "Consequences" note — this is that moment). `ForwardTable` stores `log_alpha`, not `alpha`.
+  Resolves both OD-A and OD-B.
+
+---
+
 # Open Decisions (to be resolved before or during the relevant phase)
 
 These are known choices that are **not yet decided**. They are listed here so they are not forgotten;
 each becomes a numbered entry above once resolved.
 
-- **OD-A — Numerical space for the Forward/Backward recursions.** Log-space vs. scaling factors to avoid
-  underflow. To be decided in **Phase 4**, with the reasoning recorded (this is the most common source
-  of HMM bugs). See [07_GLOSSARY](07_GLOSSARY.md) for the definitions of the quantities involved.
-- **OD-B — Array layout convention.** `(T, N)` vs. `(N, T)` for probability tables (time × states).
-  Decide once, in **Phase 1**, and apply everywhere.
 - **OD-C — Initial-state distribution handling.** Estimated by Baum-Welch, fixed, or supplied? To be
   decided in **Phase 8**.
