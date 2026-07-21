@@ -1,0 +1,170 @@
+# 05_DECISION_LOG.md
+
+# Decision Log
+
+**Project:** Bayesian Regime Detection
+**Version:** 0.1
+**Status:** Living Document (append-only)
+**Last Updated:** 2026-07-21
+
+> **Role of this document.** The Decision Log is the **architectural memory** of the project. It records
+> *why* every important decision was made, so that no future contributor — human or AI — ever has to
+> guess. Decision logging is required by [01_ENGINEERING_PHILOSOPHY](01_ENGINEERING_PHILOSOPHY.md#decision-logging).
+
+---
+
+# How to Use This Log
+
+- Each decision gets a unique, permanent id: `D-001`, `D-002`, …
+- The log is **append-only**. A decision is never edited to change its meaning. If a decision is
+  reversed, add a **new** entry that *supersedes* the old one, and mark the old one `Superseded by D-XXX`.
+- Record a decision whenever a choice is **non-obvious**, **hard to reverse**, or **someone could
+  reasonably disagree**. Do not log trivia the code already makes obvious.
+- A decision that involved disagreement between contributors must list the competing alternatives and
+  their tradeoffs (per [01_ENGINEERING_PHILOSOPHY](01_ENGINEERING_PHILOSOPHY.md#human--ai-collaboration)).
+
+## Entry Template
+
+```markdown
+## D-XXX — <short title>
+
+- **Date:** YYYY-MM-DD
+- **Status:** Accepted | Superseded by D-YYY | Deprecated
+- **Phase:** <roadmap phase, if applicable>
+- **Context:** What situation forced a decision? What constraints applied?
+- **Alternatives considered:**
+  - Option A — pros / cons
+  - Option B — pros / cons
+- **Decision:** What was chosen.
+- **Rationale:** Why this option, given the project's priorities.
+- **Consequences:** What this enables or forecloses; what to revisit later.
+```
+
+---
+
+# Decisions
+
+## D-001 — Implement HMM internals from first principles instead of using a library
+
+- **Date:** 2026-07-21
+- **Status:** Accepted
+- **Phase:** Charter
+- **Context:** A working HMM is available off-the-shelf (`hmmlearn`, `pomegranate`). The project could
+  reach financial results far faster by using one.
+- **Alternatives considered:**
+  - Use `hmmlearn` directly — fast results, but the algorithms remain a black box.
+  - Implement Forward/Backward/Viterbi/Baum-Welch from scratch — slow, but every component is understood.
+- **Decision:** Implement from first principles. `hmmlearn`/`pomegranate` are allowed **only** as
+  external references for validation in Phase 10.
+- **Rationale:** The primary deliverable is understanding, not speed ([00_PROJECT_CHARTER](00_PROJECT_CHARTER.md#guiding-principle)).
+- **Consequences:** Slower to first result; much stronger conceptual foundation. Revisit only if a
+  component proves too costly to implement correctly.
+
+## D-002 — Synthetic data before real data
+
+- **Date:** 2026-07-21
+- **Status:** Accepted
+- **Phase:** 1
+- **Context:** Real financial data never reveals the true hidden state, so algorithm correctness cannot
+  be verified directly against it.
+- **Alternatives considered:**
+  - Start with TRM data — motivating, but no ground truth to validate against.
+  - Start with a synthetic generator — artificial, but hidden states are known.
+- **Decision:** Every algorithm must pass synthetic validation before touching TRM data.
+- **Rationale:** Known ground truth enables controlled experiments and debugging
+  ([02_PROJECT_CONTEXT](02_PROJECT_CONTEXT.md#why-synthetic-data-comes-first)).
+- **Consequences:** Requires building and maintaining a `SyntheticGenerator` before any inference code.
+
+## D-003 — Two hidden states, interpreted as volatility regimes
+
+- **Date:** 2026-07-21
+- **Status:** Accepted
+- **Phase:** 1
+- **Context:** The number of regimes must be fixed for the first implementation.
+- **Alternatives considered:**
+  - Two states (low / high volatility) — simplest non-trivial case.
+  - Three or more states — richer, but harder to validate and interpret early on.
+- **Decision:** Two states, distinguished primarily by the magnitude of observed returns (variance),
+  with mean differences playing a secondary role.
+- **Rationale:** Minimizes conceptual complexity while remaining a meaningful regime problem.
+- **Consequences:** The architecture must still support an arbitrary number of states so this can be
+  relaxed later without redesign.
+
+## D-004 — Gaussian emissions for the first implementation
+
+- **Date:** 2026-07-21
+- **Status:** Accepted
+- **Phase:** 2
+- **Context:** Financial returns exhibit heavy tails, asymmetry and volatility clustering that a Gaussian
+  does not capture well.
+- **Alternatives considered:**
+  - Gaussian emissions — imperfect for returns, but simple and easy to debug.
+  - Student-t / mixture emissions — more realistic, more moving parts.
+- **Decision:** Start with Gaussian emissions, behind an `EmissionDistribution` abstraction so they can
+  be swapped later.
+- **Rationale:** Lets the project focus on HMM mechanics rather than emission modeling.
+- **Consequences:** Expect poor tail behavior on real data. Student-t / mixtures deferred to Phase 13.
+
+## D-005 — Emission distribution as an abstraction, not baked into the HMM
+
+- **Date:** 2026-07-21
+- **Status:** Accepted
+- **Phase:** 2
+- **Context:** The HMM needs emission probabilities but should not be tied to Gaussian mathematics.
+- **Alternatives considered:**
+  - HMM computes Gaussian densities directly — fewer classes, tight coupling.
+  - HMM depends on an `EmissionDistribution` interface — one more abstraction, but swappable emissions.
+- **Decision:** The HMM depends on the `EmissionDistribution` abstraction; `GaussianEmission` is one
+  implementation.
+- **Rationale:** Extensibility is an architectural success criterion ([03_ARCHITECTURE](03_ARCHITECTURE.md#extensibility-goals)).
+- **Consequences:** Slightly more indirection now; Student-t / mixtures require no HMM changes later.
+
+## D-006 — Dependencies limited to NumPy and SciPy for the classical stages
+
+- **Date:** 2026-07-21
+- **Status:** Accepted
+- **Phase:** 0
+- **Context:** A dependency policy is needed before any code is written.
+- **Alternatives considered:**
+  - Minimal stack (NumPy + SciPy) — full control, everything visible.
+  - Rich stack (add `hmmlearn`, PyMC early) — faster, but hides internals.
+- **Decision:** NumPy and SciPy only for the classical HMM. `hmmlearn` for validation (Phase 10); PyMC
+  for the Bayesian stage (Phase 12).
+- **Rationale:** Keeps the internals transparent during the educational stages
+  ([01_ENGINEERING_PHILOSOPHY](01_ENGINEERING_PHILOSOPHY.md#dependency-philosophy)).
+- **Consequences:** Some numerical utilities must be written by hand rather than imported.
+
+## D-007 — Removed `utils/` from the repository structure; adopted a `src/` package layout
+
+- **Date:** 2026-07-21
+- **Status:** Accepted
+- **Phase:** 0
+- **Context:** While scaffolding Phase 0, [03_ARCHITECTURE](03_ARCHITECTURE.md) was found to list a
+  `utils/` folder under `src/`, directly contradicting the "Avoid Utility Classes" rule in
+  [01_ENGINEERING_PHILOSOPHY](01_ENGINEERING_PHILOSOPHY.md#avoid-utility-classes). Also, the repository
+  had no importable package name, which `pyproject.toml` requires.
+- **Alternatives considered:**
+  - Keep `utils/` — convenient dumping ground, but violates the project's own stated principle.
+  - Drop `utils/`; if a function needs a home, it belongs to the module whose mathematical object it
+    serves — consistent with the "poor naming signals missing architecture" rule.
+- **Decision:** Removed `utils/` from the architecture diagram. Adopted `src/bayesian_regime_detector/`
+  as the installable package (standard `src/` layout), containing the nine conceptual modules only.
+- **Rationale:** A documentation inconsistency left uncorrected becomes a silent invitation to violate
+  the philosophy the first time someone needs "somewhere to put a helper."
+- **Consequences:** Any future function that seems to need a generic home is a signal to reconsider which
+  mathematical object it actually belongs to, or whether a new, properly named module is needed.
+
+---
+
+# Open Decisions (to be resolved before or during the relevant phase)
+
+These are known choices that are **not yet decided**. They are listed here so they are not forgotten;
+each becomes a numbered entry above once resolved.
+
+- **OD-A — Numerical space for the Forward/Backward recursions.** Log-space vs. scaling factors to avoid
+  underflow. To be decided in **Phase 4**, with the reasoning recorded (this is the most common source
+  of HMM bugs). See [07_GLOSSARY](07_GLOSSARY.md) for the definitions of the quantities involved.
+- **OD-B — Array layout convention.** `(T, N)` vs. `(N, T)` for probability tables (time × states).
+  Decide once, in **Phase 1**, and apply everywhere.
+- **OD-C — Initial-state distribution handling.** Estimated by Baum-Welch, fixed, or supplied? To be
+  decided in **Phase 8**.
