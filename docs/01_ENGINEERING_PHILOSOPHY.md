@@ -255,6 +255,32 @@ When contributors disagree, the repository records the competing alternatives, t
 
 ---
 
+# Test-First Workflow
+
+For every new increment of behavior, tests are written **before** implementation, with this division
+of labor:
+
+1. The AI collaborator writes a small, focused set of tests for the *next* increment of behavior —
+   not for an entire phase or component at once.
+2. The human contributor implements against those tests and runs `pytest` directly for immediate,
+   self-serve feedback. No round-trip through the AI is required to know whether an attempt is correct.
+3. Once the tests pass, the human reports back. The AI reviews what tests cannot catch: architecture,
+   documentation, mathematical framing — per the [Code Reviews](#refactoring-backward-compatibility-and-code-reviews)
+   priority order above.
+
+**Tests are written incrementally, not upfront in bulk.** A full test suite written before a single
+line of implementation exists tends to encode assumptions about the design that the design itself
+hasn't earned yet — the moment implementation reveals a better shape (a field that shouldn't exist, a
+parameter that shouldn't be required), tests written too far ahead become part of the problem instead
+of the safety net. Writing one small slice of tests at a time keeps the tests and the design honest
+with each other.
+
+This does not replace the [Validation and Testing Philosophy](#validation-and-testing-philosophy)
+above — it only fixes *when* tests are written relative to implementation, and *who* writes them. See
+[D-008](05_DECISION_LOG.md) for the concrete incident that motivated this.
+
+---
+
 # Final Engineering Principle
 
 Every line of code should make the project easier to understand. If new code makes the mathematics harder to understand, the implementation is reconsidered.

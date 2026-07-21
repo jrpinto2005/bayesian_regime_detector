@@ -154,6 +154,37 @@
 - **Consequences:** Any future function that seems to need a generic home is a signal to reconsider which
   mathematical object it actually belongs to, or whether a new, properly named module is needed.
 
+## D-008 — Tests are written by the AI collaborator, before implementation, in small increments
+
+- **Date:** 2026-07-21
+- **Status:** Accepted
+- **Phase:** 1
+- **Context:** During the first `generate_observations()` increment, the human implemented against an
+  already-changed constructor signature (`means`/`stds` added as required arguments) without updating
+  the pre-existing tests, and carried over a field (`n_states`) from `HiddenStateSequence` that did not
+  belong on `ObservationSequence` — a straightforward copy-paste residue. Both were caught only because
+  the AI reviewer happened to run the full suite after the fact.
+- **Alternatives considered:**
+  - Test-after (human implements, tests get written or updated afterward) — how the first increment
+    worked; leaves a gap where an implementation can silently drift from intent until someone remembers
+    to test it.
+  - Test-first, all tests for a whole phase written upfront — gives a complete target early, but risks
+    encoding design assumptions before the design has been through real implementation. Does not fit an
+    educational project where the design is meant to be discovered, not dictated in advance.
+  - Test-first, incremental — tests for only the next small slice of behavior, written by the AI, run
+    by the human. **Chosen.**
+- **Decision:** For every new increment of behavior, the AI collaborator writes a small, focused set of
+  tests before the human implements. The human implements against them and runs `pytest` directly for
+  immediate feedback. Tests are written one increment at a time, never in bulk for an entire component
+  or phase. Full rule: [01_ENGINEERING_PHILOSOPHY](01_ENGINEERING_PHILOSOPHY.md#test-first-workflow).
+- **Rationale:** This closes the exact gap that caused the `n_states` bug and the silently broken old
+  tests — the tests would have surfaced both immediately, before the human believed the implementation
+  was finished.
+- **Consequences:** The AI's role shifts, for implementation increments, from after-the-fact reviewer to
+  upfront spec-writer. The human remains the sole author of production code
+  ([01_ENGINEERING_PHILOSOPHY](01_ENGINEERING_PHILOSOPHY.md#human--ai-collaboration)). Supersedes the ad
+  hoc test-after pattern used for `generate_hidden_states()`, Phase 1's first increment.
+
 ---
 
 # Open Decisions (to be resolved before or during the relevant phase)

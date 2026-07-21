@@ -68,9 +68,9 @@ Study
     ↓
 Architecture
     ↓
-Implementation
+Unit Testing        (written first — see 01_ENGINEERING_PHILOSOPHY.md, "Test-First Workflow")
     ↓
-Unit Testing
+Implementation
     ↓
 Visualization
     ↓
