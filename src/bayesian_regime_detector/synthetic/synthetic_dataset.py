@@ -1,5 +1,7 @@
 from dataclasses import dataclass
+
 import numpy as np
+
 from bayesian_regime_detector.synthetic.hidden_state_sequence import HiddenStateSequence
 from bayesian_regime_detector.synthetic.observation_sequence import ObservationSequence
 

@@ -79,5 +79,12 @@ class SyntheticGenerator:
     def generate(self, n_steps: int) -> SyntheticDataset:
         hidden_states = self.generate_hidden_states(n_steps)
         observations = self.generate_observations(hidden_states)
-        synthetic_dataset = SyntheticDataset(hidden_states=hidden_states, observations=observations, initial_distribution=self.initial_distribution, transition_matrix=self.transition_matrix, means=self.means, stds=self.stds, seed=self.seed)
-        return synthetic_dataset
+        return SyntheticDataset(
+            hidden_states=hidden_states,
+            observations=observations,
+            initial_distribution=self.initial_distribution,
+            transition_matrix=self.transition_matrix,
+            means=self.means,
+            stds=self.stds,
+            seed=self.seed,
+        )
