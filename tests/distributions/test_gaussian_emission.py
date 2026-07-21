@@ -25,7 +25,7 @@ def test_pdf_matches_scipy_reference_across_a_range():
 def test_pdf_integrates_to_one():
     emission = GaussianEmission(mean=0.0, std=1.0)
     x = np.linspace(-10, 10, 100_000)
-    integral = np.trapz(emission.pdf(x), x)
+    integral = np.trapezoid(emission.pdf(x), x)
     assert integral == pytest.approx(1.0, abs=1e-3)
 
 
