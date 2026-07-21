@@ -5,7 +5,7 @@ import numpy as np
 class TransitionMatrix:
     
     def __init__(self, matrix: np.ndarray) -> None:
-        if (matrix.shape) != matrix.shape[0]:
+        if (matrix.shape[1]) != matrix.shape[0]:
             raise ValueError("Transition matrix must be square.")
         if not np.allclose(matrix.sum(axis=1), 1):
             raise ValueError("Each row of the transition matrix must sum to 1.")
