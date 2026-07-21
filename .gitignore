@@ -15,5 +15,6 @@ venv/
 htmlcov/
 
 .ipynb_checkpoints/
+examples/output/
 
 .DS_Store
