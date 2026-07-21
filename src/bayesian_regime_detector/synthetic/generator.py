@@ -2,6 +2,7 @@ import numpy as np
 
 from bayesian_regime_detector.synthetic.hidden_state_sequence import HiddenStateSequence
 from bayesian_regime_detector.synthetic.observation_sequence import ObservationSequence
+from bayesian_regime_detector.synthetic.synthetic_dataset import SyntheticDataset
 
 
 class SyntheticGenerator:
@@ -30,6 +31,7 @@ class SyntheticGenerator:
         self.transition_matrix = transition_matrix
         self.n_states = len(initial_distribution)
         self._rng = np.random.default_rng(seed)
+        self.seed = seed
 
     @staticmethod
     def _validate_initial_distribution(pi: np.ndarray) -> None:
@@ -73,5 +75,9 @@ class SyntheticGenerator:
             regime = hidden_states.states[t]
             observations[t] = self._rng.normal(loc=self.means[regime], scale=self.stds[regime])
         return ObservationSequence(observations=observations)
-        
-        
+    
+    def generate(self, n_steps: int) -> SyntheticDataset:
+        hidden_states = self.generate_hidden_states(n_steps)
+        observations = self.generate_observations(hidden_states)
+        synthetic_dataset = SyntheticDataset(hidden_states=hidden_states, observations=observations, initial_distribution=self.initial_distribution, transition_matrix=self.transition_matrix, means=self.means, stds=self.stds, seed=self.seed)
+        return synthetic_dataset
