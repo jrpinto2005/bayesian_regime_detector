@@ -240,6 +240,31 @@
   computation to SciPy/NumPy primitives. If `log_pdf` is later needed for Forward/Backward numerical
   stability (Open Decision OD-A below), it should be added then, not preemptively now.
 
+## D-011 — TransitionMatrix is built standalone in Phase 3; SyntheticGenerator is not refactored to use it yet
+
+- **Date:** 2026-07-21
+- **Status:** Accepted
+- **Phase:** 3
+- **Context:** `SyntheticGenerator` (Phase 1) already validates and samples from a raw transition matrix
+  inline, duplicating what the new, formal `TransitionMatrix` class (Phase 3) does. The duplication is
+  real but small (roughly 10 lines of validation logic).
+- **Alternatives considered:**
+  - Refactor `SyntheticGenerator` now to accept a `TransitionMatrix` instead of a raw `np.ndarray` —
+    removes the duplication immediately, but changes `SyntheticGenerator`'s public constructor and
+    ripples through every already-passing Phase 1 test, for a benefit that doesn't materialize until a
+    later phase actually needs to share the object.
+  - Build `TransitionMatrix` standalone now; leave `SyntheticGenerator` as-is; consolidate when the
+    classical `HiddenMarkovModel` (Phase 9) genuinely needs to share a `TransitionMatrix` instance
+    between the synthetic generator and the inference algorithms. **Chosen.**
+- **Decision:** `TransitionMatrix` is implemented as a new, standalone class in Phase 3.
+  `SyntheticGenerator`'s inline validation is left untouched for now.
+- **Rationale:** The refactor's benefit (one shared object instead of two validators) only pays off once
+  a second real consumer exists. Refactoring before that consumer exists is the "premature
+  generalization" [01_ENGINEERING_PHILOSOPHY](01_ENGINEERING_PHILOSOPHY.md#refactoring-backward-compatibility-and-code-reviews)
+  explicitly warns against.
+- **Consequences:** Two places validate "rows sum to one" until Phase 9. This is a known, deliberate,
+  temporary duplication — revisit when `HiddenMarkovModel` is built.
+
 ---
 
 # Open Decisions (to be resolved before or during the relevant phase)

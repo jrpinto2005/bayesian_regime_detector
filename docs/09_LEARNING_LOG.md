@@ -44,10 +44,21 @@
 
 # Entries
 
-None yet. The project has completed documentation scaffolding (Phase 0) but no algorithmic code has
-been written. The first entries are expected during **Phase 1 (Synthetic World)**, most likely around:
+## L-001 — A missing `@abstractmethod` silently breaks the contract it's supposed to enforce
 
-- Reproducibility surprises with random seeds across `numpy.random.Generator` instances.
-- Transition-matrix sampling edge cases (e.g., near-absorbing states when persistence is very high).
-
-This section will be updated as real lessons are learned — entries are not pre-written speculatively.
+- **Date:** 2026-07-21
+- **Phase:** 2
+- **What happened:** `EmissionDistribution.pdf()` was correctly decorated with `@abstractmethod`, but
+  `EmissionDistribution.sample()` was not. A subclass implementing only `pdf()` instantiated without
+  error, and calling its inherited `sample()` silently returned `None` instead of failing.
+- **Why it happened:** Python's `ABC` only blocks instantiation for methods actually decorated with
+  `@abstractmethod`. Marking one method of an interface abstract does not protect the others — each
+  method meant to be part of the contract needs its own decorator, individually. There is no way to
+  declare "this whole interface is abstract" in one place.
+- **What was learned:** A test like `test_cannot_be_instantiated_directly` is not sufficient on its own
+  to prove an abstract base class is fully enforced — instantiability can still pass while one of
+  several intended-abstract methods is silently concrete. Every method meant to be required must be
+  checked (and ideally tested) individually, not assumed from the class's general shape.
+- **Follow-up:** No new rule needed — this is the concrete incident that
+  [01_ENGINEERING_PHILOSOPHY's Error Philosophy](01_ENGINEERING_PHILOSOPHY.md#error-philosophy)
+  ("silent failures are discouraged") already exists to prevent.
