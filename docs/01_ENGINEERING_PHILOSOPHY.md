@@ -281,6 +281,25 @@ above — it only fixes *when* tests are written relative to implementation, and
 
 ---
 
+# Commit Ownership
+
+Commit authorship follows who wrote the change:
+
+- The AI collaborator commits test files as soon as they are written — before the human implements
+  against them — and commits mechanical style/lint fixes (import ordering, line wrapping, other
+  auto-fixable `ruff` findings) as soon as they are made, ideally before further edits land on top of
+  the same file.
+- The human commits their own implementation once it satisfies the tests. This includes everything
+  else not explicitly delegated above — documentation, architecture calls, and any other production
+  code.
+
+The reasoning: manually running `git commit` for content one did not write — a test one didn't design,
+a formatting fix one didn't make — is friction without learning value, which contradicts this project's
+priority on understanding over process overhead. See [D-009](05_DECISION_LOG.md) for the incident that
+motivated this and its limits.
+
+---
+
 # Final Engineering Principle
 
 Every line of code should make the project easier to understand. If new code makes the mathematics harder to understand, the implementation is reconsidered.

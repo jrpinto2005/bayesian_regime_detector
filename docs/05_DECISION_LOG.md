@@ -185,6 +185,36 @@
   ([01_ENGINEERING_PHILOSOPHY](01_ENGINEERING_PHILOSOPHY.md#human--ai-collaboration)). Supersedes the ad
   hoc test-after pattern used for `generate_hidden_states()`, Phase 1's first increment.
 
+## D-009 — The AI collaborator commits tests and mechanical style/lint fixes; the human commits everything else
+
+- **Date:** 2026-07-21
+- **Status:** Accepted
+- **Phase:** 1
+- **Context:** Since [D-008](05_DECISION_LOG.md) took effect, every commit in the repository's history
+  was made by the human — including commits whose content was entirely AI-authored (e.g. test files
+  written under the Test-First Workflow, and mechanical `ruff` import-order / line-length fixes). The
+  human was manually running `git commit` for changes they did not write.
+- **Alternatives considered:**
+  - Human commits everything — simplest git model, but forces manual work for content the human did not
+    author, with no learning benefit attached to that work.
+  - AI commits everything, including the human's implementation — removes all friction, but blurs
+    authorship in the history of a project whose own philosophy treats understanding — and therefore
+    who-wrote-what — as a first-class concern.
+  - Split by authorship: AI commits tests and mechanical style/lint fixes; human commits implementation
+    and everything else. **Chosen.**
+- **Decision:** The AI collaborator commits test files as soon as they are written (ahead of
+  implementation, per D-008), and commits mechanical style/lint fixes as soon as they are made. The
+  human commits their own implementation and everything not explicitly delegated. Full rule:
+  [01_ENGINEERING_PHILOSOPHY](01_ENGINEERING_PHILOSOPHY.md#commit-ownership).
+- **Rationale:** Commit authorship should track actual authorship. Typing `git commit` for content one
+  did not write is process overhead without understanding gained — exactly the kind of cost this
+  project's priorities (see [00_PROJECT_CHARTER](00_PROJECT_CHARTER.md#guiding-principle)) argue against
+  paying.
+- **Consequences:** A style/lint fix made inside a file the human is actively editing can only be
+  isolated into its own clean commit if it is committed *before* further edits land on top of it — this
+  rule applies going forward from the moment a fix is made, not retroactively to changes already mixed
+  into an uncommitted or already-committed snapshot.
+
 ---
 
 # Open Decisions (to be resolved before or during the relevant phase)
