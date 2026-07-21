@@ -19,4 +19,6 @@ class TransitionMatrix:
             raise ValueError(f"State must be between 0 and {self.n_states - 1}.")
         return self.matrix[state, state]
     def next_state(self,rng: np.random.Generator, current_state: int) -> int:
+        if current_state < 0 or current_state >= self.n_states:
+            raise ValueError(f"Current state must be between 0 and {self.n_states - 1}.")
         return rng.choice(self.n_states, p=self.matrix[current_state])
