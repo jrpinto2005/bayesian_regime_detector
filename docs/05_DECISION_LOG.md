@@ -215,6 +215,31 @@
   rule applies going forward from the moment a fix is made, not retroactively to changes already mixed
   into an uncommitted or already-committed snapshot.
 
+## D-010 — GaussianEmission computes its density via `scipy.stats.norm`, not a hand-written formula
+
+- **Date:** 2026-07-21
+- **Status:** Accepted
+- **Phase:** 2
+- **Context:** [D-001](05_DECISION_LOG.md) commits the project to implementing the HMM's own algorithms
+  (Forward, Backward, Viterbi, Baum-Welch) from first principles rather than an off-the-shelf HMM
+  library. Phase 2 raises a narrower question: does that same commitment extend to the Gaussian
+  probability density itself — a standard formula, not specific to what makes an HMM an HMM?
+- **Alternatives considered:**
+  - Hand-written PDF formula (`1/(σ√(2π)) · exp(-(x-μ)²/(2σ²))`) — mirrors the equation directly in
+    code, but re-derives a formula with no learning value specific to this project's goals.
+  - `scipy.stats.norm.pdf` — SciPy is already an accepted dependency specifically for "reference
+    implementations and numerical utilities"
+    ([01_ENGINEERING_PHILOSOPHY](01_ENGINEERING_PHILOSOPHY.md#dependency-philosophy)). Sampling already
+    delegates to `numpy.random.Generator.normal` in the synthetic module without objection. **Chosen.**
+- **Decision:** `GaussianEmission.pdf()` delegates to `scipy.stats.norm.pdf`, wrapped behind the
+  `GaussianEmission` class so the mathematical *object* is still hand-designed even though the numeric
+  primitive is not. D-001's "first principles" commitment applies to the HMM's own algorithms — the part
+  genuinely novel to this project — not to reimplementing already-standard probability formulas.
+- **Rationale:** Learning value is concentrated in the HMM mechanics, not in re-deriving a Gaussian PDF.
+- **Consequences:** Precedent for future emissions (Student-t, mixtures) to also delegate their density
+  computation to SciPy/NumPy primitives. If `log_pdf` is later needed for Forward/Backward numerical
+  stability (Open Decision OD-A below), it should be added then, not preemptively now.
+
 ---
 
 # Open Decisions (to be resolved before or during the relevant phase)
