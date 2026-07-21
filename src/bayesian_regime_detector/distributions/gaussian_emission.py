@@ -18,3 +18,6 @@ class GaussianEmission(EmissionDistribution):
     def sample(self, rng: np.random.Generator, size: int) -> np.ndarray:
         return rng.normal(loc=self.mean, scale=self.std, size=size)
     
+    def log_pdf(self, x: np.ndarray) -> np.ndarray:
+        return scipy.stats.norm.logpdf(x, loc=self.mean, scale=self.std)
+    

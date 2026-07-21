@@ -13,3 +13,7 @@ class EmissionDistribution(ABC):
     def sample(self, rng: np.random.Generator, size: int) -> np.ndarray:
         """Sample from the emission distribution."""
         pass
+    @abstractmethod
+    def log_pdf(self, x: np.ndarray) -> np.ndarray:
+        """Compute the log of the probability density function for the given observations."""
+        pass
