@@ -99,6 +99,29 @@ def test_same_seed_reproduces_same_observations():
     assert np.array_equal(obs_a.observations, obs_b.observations)
 
 
+def test_generate_returns_dataset_with_consistent_lengths():
+    generator = SyntheticGenerator(INITIAL_DISTRIBUTION, TRANSITION_MATRIX, MEANS, STDS, seed=0)
+    dataset = generator.generate(n_steps=250)
+    assert len(dataset) == 250
+    assert len(dataset.hidden_states) == 250
+    assert len(dataset.observations) == 250
+
+
+def test_generate_stores_the_seed_used():
+    generator = SyntheticGenerator(INITIAL_DISTRIBUTION, TRANSITION_MATRIX, MEANS, STDS, seed=99)
+    dataset = generator.generate(n_steps=50)
+    assert dataset.seed == 99
+
+
+def test_generate_is_reproducible_with_same_seed():
+    generator_a = SyntheticGenerator(INITIAL_DISTRIBUTION, TRANSITION_MATRIX, MEANS, STDS, seed=5)
+    generator_b = SyntheticGenerator(INITIAL_DISTRIBUTION, TRANSITION_MATRIX, MEANS, STDS, seed=5)
+    dataset_a = generator_a.generate(n_steps=150)
+    dataset_b = generator_b.generate(n_steps=150)
+    assert np.array_equal(dataset_a.hidden_states.states, dataset_b.hidden_states.states)
+    assert np.array_equal(dataset_a.observations.observations, dataset_b.observations.observations)
+
+
 def test_observations_per_regime_match_true_emission_parameters():
     generator = SyntheticGenerator(INITIAL_DISTRIBUTION, TRANSITION_MATRIX, MEANS, STDS, seed=3)
     hidden = generator.generate_hidden_states(n_steps=20_000)
