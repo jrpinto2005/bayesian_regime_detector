@@ -49,3 +49,23 @@ def test_sample_is_reproducible_with_the_same_generator_state():
     samples_a = emission.sample(np.random.default_rng(42), size=100)
     samples_b = emission.sample(np.random.default_rng(42), size=100)
     assert np.array_equal(samples_a, samples_b)
+
+
+def test_log_pdf_matches_scipy_reference_across_a_range():
+    emission = GaussianEmission(mean=0.02, std=0.05)
+    x = np.linspace(-0.2, 0.2, 50)
+    assert np.allclose(emission.log_pdf(x), norm.logpdf(x, loc=0.02, scale=0.05))
+
+
+def test_log_pdf_matches_log_of_pdf_for_moderate_values():
+    emission = GaussianEmission(mean=0.0, std=1.0)
+    x = np.linspace(-3, 3, 50)
+    assert np.allclose(emission.log_pdf(x), np.log(emission.pdf(x)))
+
+
+def test_log_pdf_remains_finite_far_in_the_tail():
+    # This is the whole point of log_pdf: pdf() underflows to exactly 0.0 far in the tail,
+    # making log(pdf(x)) useless (-inf). log_pdf() must stay finite there.
+    emission = GaussianEmission(mean=0.0, std=1.0)
+    assert emission.pdf(100.0) == 0.0
+    assert np.isfinite(emission.log_pdf(100.0))
