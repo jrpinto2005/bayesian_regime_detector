@@ -69,3 +69,33 @@ def test_log_pdf_remains_finite_far_in_the_tail():
     emission = GaussianEmission(mean=0.0, std=1.0)
     assert emission.pdf(100.0) == 0.0
     assert np.isfinite(emission.log_pdf(100.0))
+
+
+def test_fit_returns_a_gaussian_emission():
+    emission = GaussianEmission(mean=0.0, std=1.0)
+    fitted = emission.fit(np.array([1.0, 1.0]), np.array([0.0, 2.0]))
+    assert isinstance(fitted, GaussianEmission)
+
+
+def test_fit_recovers_true_parameters_with_uniform_weights():
+    rng = np.random.default_rng(0)
+    true_emission = GaussianEmission(mean=0.03, std=0.02)
+    samples = true_emission.sample(rng, size=50_000)
+    weights = np.ones(50_000)
+
+    fitted = GaussianEmission(mean=0.0, std=1.0).fit(weights, samples)
+
+    assert fitted.mean == pytest.approx(0.03, abs=0.001)
+    assert fitted.std == pytest.approx(0.02, rel=0.05)
+
+
+def test_fit_weights_observations_proportionally():
+    # Zero-weighting one observation should exclude it entirely from the fit, not just
+    # down-weight it -- fitted mean should land exactly on the remaining observations.
+    emission = GaussianEmission(mean=0.0, std=1.0)
+    observations = np.array([0.0, 0.0, 10.0])
+    weights = np.array([1.0, 1.0, 0.0])
+
+    fitted = emission.fit(weights, observations)
+
+    assert fitted.mean == pytest.approx(0.0)
