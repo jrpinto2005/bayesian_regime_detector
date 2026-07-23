@@ -376,3 +376,76 @@ No `log_sum_exp` is needed — $\max$ commutes with the monotonic $\log$ directl
 ($\log(\max_i x_i) = \max_i(\log x_i)$), unlike $\log(\sum_i x_i)$, which does not equal
 $\sum_i \log(x_i)$. Viterbi's recursion is arguably *simpler* to make numerically stable than Forward's,
 precisely because it never needs to add probabilities together — only compare them.
+
+---
+
+# Baum-Welch (Expectation Maximization)
+
+## Motivation
+
+Every algorithm so far has *assumed* $\pi$, $A$, and the emission parameters are given. Baum-Welch removes
+that assumption: it estimates them directly from data by alternating between (1) using the *current*
+parameter guesses to infer the hidden states — exactly Forward + Backward + Posterior, already built —
+and (2) using that inference to produce *better* parameter guesses. Repeat until the guesses stop
+changing meaningfully.
+
+## The missing statistic: $\xi$ (pairwise posterior)
+
+Posterior already gives $\gamma_t(i) = P(z_t = i \mid y_{1:T})$. Re-estimating $A$ additionally requires
+knowing how often each *specific transition* happened, in expectation:
+
+$$
+\xi_t(i, j) = P(z_t = i, z_{t+1} = j \mid y_{1:T})
+$$
+
+"How likely is it that I was in state $i$ at time $t$ **and** moved to state $j$ at $t+1$, given
+everything observed?" This is a genuinely new quantity — Forward, Backward, and $\gamma$ alone do not
+provide it.
+
+$$
+\xi_t(i, j) = \frac{\alpha_t(i) \cdot A_{ij} \cdot b_j(y_{t+1}) \cdot \beta_{t+1}(j)}{P(y_{1:T})}
+$$
+
+In log-space (defined for $t = 1, \ldots, T-1$, since $t+1$ must be a valid time step):
+
+$$
+\log \xi_t(i, j) = \log \alpha_t(i) + \log A_{ij} + \log b_j(y_{t+1}) + \log \beta_{t+1}(j) - \log P(y_{1:T})
+$$
+
+Two consistency checks, both provable from the definition: summing $\xi_t(i,j)$ over *every* $i$ and $j$
+gives exactly $1$ (it is a genuine joint distribution over the pair $(z_t, z_{t+1})$); summing only over
+$j$ (marginalizing out the next state) recovers $\gamma_t(i)$ exactly, for every $t < T$.
+
+## E-step and M-step
+
+**E-step:** given the current $(\pi, A, \text{emissions})$, compute $\gamma$ and $\xi$ for the whole
+sequence via Forward + Backward.
+
+**M-step:** use $\gamma$ and $\xi$ to produce new parameter estimates:
+
+$$
+\hat{\pi}_i = \gamma_1(i)
+$$
+
+$$
+\hat{A}_{ij} = \frac{\sum_{t=1}^{T-1} \xi_t(i,j)}{\sum_{t=1}^{T-1} \gamma_t(i)}
+$$
+
+(expected transitions from $i$ to $j$, divided by expected total time spent in $i$ — excluding the last
+time step, since there is no "transition out of" it)
+
+$$
+\hat{\mu}_i = \frac{\sum_t \gamma_t(i) \cdot y_t}{\sum_t \gamma_t(i)}, \qquad
+\hat{\sigma}_i^2 = \frac{\sum_t \gamma_t(i) \cdot (y_t - \hat{\mu}_i)^2}{\sum_t \gamma_t(i)}
+$$
+
+Each is a weighted average: every observation "votes" for each state's parameters in proportion to how
+likely it is (per $\gamma_t(i)$) that the observation actually came from that state.
+
+## Why likelihood never decreases
+
+This is a general property of EM, of which Baum-Welch is the HMM-specific case: every M-step is
+guaranteed to produce parameters whose total log-likelihood is at least as high as the previous
+iteration's. This is the roadmap's key unit test — the log-likelihood sequence across iterations must be
+non-decreasing. (The full proof, via Jensen's inequality, is out of scope here; it is verified empirically
+by testing, not re-derived.)
