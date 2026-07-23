@@ -18,3 +18,7 @@ class ForwardTable:
     def filtered_probabilities(self) -> np.ndarray:
         row_log_sums = np.array([log_sum_exp(row) for row in self.log_alpha])
         return np.exp(self.log_alpha - row_log_sums[:, None])
+
+    @property
+    def cumulative_log_likelihood(self) -> np.ndarray:
+        return np.array([log_sum_exp(t) for t in self.log_alpha])
