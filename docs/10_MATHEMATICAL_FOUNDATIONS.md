@@ -276,3 +276,39 @@ either direction) has a bug.
 This identity does **not** yet give the smoothing probability $\gamma_t(i) = P(z_t = i \mid y_{1:T})$ —
 that requires normalizing $\alpha_t(i) \cdot \beta_t(i)$ by the sum above, which is
 [Phase 6](04_IMPLEMENTATION_ROADMAP.md)'s job (`PosteriorDecoder`), not Backward's.
+
+---
+
+# Posterior (Smoothing) Probabilities
+
+## Motivation
+
+Filtering ($\alpha$, Forward alone) answers "how likely is state $i$ at time $t$" using only
+observations up to $t$. **Smoothing** asks the exact same question, but now allowed to use the
+**entire** sequence — past *and* future. Since $\alpha_t(i)$ already summarizes the past and
+$\beta_t(i)$ already summarizes the future, combining them answers it directly.
+
+## Formulation
+
+$$
+\gamma_t(i) = P(z_t = i \mid y_1, \ldots, y_T) = \frac{\alpha_t(i) \cdot \beta_t(i)}{\sum_k \alpha_t(k) \cdot \beta_t(k)}
+$$
+
+The denominator is exactly the quantity from the Backward section's coherence check — it equals
+$P(y_1, \ldots, y_T)$, the same value for every $t$. Computed in log-space: add `log_alpha` and
+`log_beta` element-wise, then apply the same per-row `log_sum_exp`-and-subtract normalization already
+used for `ForwardTable.filtered_probabilities`.
+
+## A consistency check: smoothing must equal filtering at the final time step
+
+At $t = T$, $\beta_T(i) = 1$ for *every* $i$ (Backward's base case) — the same constant in every term of
+both numerator and denominator, so it cancels out completely:
+
+$$
+\gamma_T(i) = \frac{\alpha_T(i) \cdot 1}{\sum_k \alpha_T(k) \cdot 1} = \frac{\alpha_T(i)}{\sum_k \alpha_T(k)} = P(z_T = i \mid y_{1:T})
+$$
+
+— which is exactly `filtered_probabilities` evaluated at the last time step. This makes sense on its own
+terms too: at the very last observation, there *is* no future left to incorporate, so smoothing and
+filtering have nothing left to disagree about. If `PosteriorTable.gamma[-1]` does not exactly match
+`ForwardTable.filtered_probabilities[-1]`, something in either recursion is wrong.
