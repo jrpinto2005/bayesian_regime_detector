@@ -26,9 +26,9 @@ class ForwardAlgorithm:
         for t in range(T):
             for state in range(self.transition_matrix.n_states):
                 if t == 0:
-                    log_alpha[0, state] = np.log(self.initial_distribution[state]) + self.emissions[state].log_pdf(observations,observations[t])
+                    log_alpha[0, state] = np.log(self.initial_distribution[state]) + self.emissions[state].log_pdf(observations.observations[t])
                 else:
-                    log_alpha[t, state] = self.emissions[state].log_pdf(observations,observations[t]) + log_sum_exp(
+                    log_alpha[t, state] = self.emissions[state].log_pdf(observations.observations[t]) + log_sum_exp(
                         log_alpha[t - 1] + np.log(self.transition_matrix.matrix[:, state])
                     )
             
