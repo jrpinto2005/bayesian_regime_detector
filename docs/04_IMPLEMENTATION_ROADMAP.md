@@ -817,6 +817,8 @@ Every completed phase must update, where relevant:
 * [05_DECISION_LOG](05_DECISION_LOG.md) — for every non-obvious decision made during the phase.
 * [07_GLOSSARY](07_GLOSSARY.md) — for every new term or notation introduced.
 * [09_LEARNING_LOG](09_LEARNING_LOG.md) — lessons learned and mistakes, per entry template.
+* [10_MATHEMATICAL_FOUNDATIONS](10_MATHEMATICAL_FOUNDATIONS.md) — the derivation and justification for
+  any new algorithm, ideally written before its implementation.
 
 Documentation is considered a mandatory deliverable.
 

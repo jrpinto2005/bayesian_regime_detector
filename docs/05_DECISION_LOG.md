@@ -298,6 +298,38 @@
   D-010's own "Consequences" note — this is that moment). `ForwardTable` stores `log_alpha`, not `alpha`.
   Resolves both OD-A and OD-B.
 
+## D-013 — Introduce `10_MATHEMATICAL_FOUNDATIONS.md` as the canonical home for derivations
+
+- **Date:** 2026-07-22
+- **Status:** Accepted
+- **Phase:** 4
+- **Context:** Getting Phase 4 right required a fairly involved conversational walkthrough (Forward
+  algorithm intuition, log-space, `log_sum_exp`). None of the existing docs are meant to hold this: the
+  Decision Log records *why a choice was made* (D-012 records the log-space decision, not the
+  `log_sum_exp` derivation itself), and the Glossary records *definitions*, not derivations. Without a
+  dedicated home, this content only exists in conversation history and is lost once it scrolls away.
+- **Alternatives considered:**
+  - Keep derivations only in code docstrings — keeps math close to the implementation, but
+    [01_ENGINEERING_PHILOSOPHY](01_ENGINEERING_PHILOSOPHY.md#documentation-rules)'s own Documentation
+    Rules ask docstrings to stay concise (what, why, assumptions, inputs/outputs); a full derivation would
+    bloat every docstring and duplicate itself everywhere an algorithm is reused (e.g., `log_sum_exp`'s
+    derivation would need repeating in every algorithm that calls it).
+  - One document per algorithm — mirrors "one mathematical object, one file," but fragments a body of
+    knowledge that reads better connected (understanding log-space means reading Gaussian emission's
+    `log_pdf` reasoning right next to Forward's `log_sum_exp` reasoning).
+  - One cumulative, growing document, sectioned by algorithm, populated as each phase is built.
+    **Chosen** — mirrors how [05_DECISION_LOG](05_DECISION_LOG.md) and
+    [09_LEARNING_LOG](09_LEARNING_LOG.md) already work: a single living document, many append-only
+    entries.
+- **Decision:** Created `10_MATHEMATICAL_FOUNDATIONS.md`, populated retroactively for everything built so
+  far (Gaussian emission, transition matrix, Forward algorithm, `log_sum_exp`). Every future phase adds
+  its math here as part of its documentation requirements.
+- **Rationale:** Directly fills a gap in the Learning Strategy pipeline already defined in
+  [00_PROJECT_CHARTER](00_PROJECT_CHARTER.md#learning-strategy) — "mathematical intuition" and
+  "mathematical formulation" were explicit steps with no written home until now.
+- **Consequences:** [04_IMPLEMENTATION_ROADMAP](04_IMPLEMENTATION_ROADMAP.md)'s "Documentation
+  Requirements" now references this document alongside the Decision Log, Glossary, and Learning Log.
+
 ---
 
 # Open Decisions (to be resolved before or during the relevant phase)

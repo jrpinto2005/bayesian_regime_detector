@@ -143,3 +143,4 @@ Performance improvements are meaningless if the mathematical foundations are not
 | [05_DECISION_LOG](05_DECISION_LOG.md) | Record of every important decision and its rationale. |
 | [07_GLOSSARY](07_GLOSSARY.md) | Single source of truth for definitions and notation. |
 | [09_LEARNING_LOG](09_LEARNING_LOG.md) | Record of mistakes, surprises, and lessons learned. |
+| [10_MATHEMATICAL_FOUNDATIONS](10_MATHEMATICAL_FOUNDATIONS.md) | Derivations and mathematical justification for every implemented algorithm. |
