@@ -17,3 +17,7 @@ class EmissionDistribution(ABC):
     def log_pdf(self, x: np.ndarray) -> np.ndarray:
         """Compute the log of the probability density function for the given observations."""
         pass
+    @abstractmethod
+    def fit(self, weights: np.ndarray, observations: np.ndarray) -> "EmissionDistribution":
+        """Fit the emission distribution to data."""
+        pass

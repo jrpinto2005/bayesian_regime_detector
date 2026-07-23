@@ -21,3 +21,7 @@ class GaussianEmission(EmissionDistribution):
     def log_pdf(self, x: np.ndarray) -> np.ndarray:
         return scipy.stats.norm.logpdf(x, loc=self.mean, scale=self.std)
     
+    def fit(self, weights: np.ndarray, observations: np.ndarray) -> "GaussianEmission":
+        mean = np.sum(weights * observations) / weights.sum()
+        variance = np.sum(weights * (observations - mean) ** 2) / weights.sum()
+        return GaussianEmission(mean=mean, std=np.sqrt(variance))

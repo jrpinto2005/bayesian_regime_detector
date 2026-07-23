@@ -356,6 +356,36 @@
 
 ---
 
+## D-015 — `EmissionDistribution` gets an abstract `fit()` method, so Baum-Welch stays emission-agnostic
+
+- **Date:** 2026-07-23
+- **Status:** Accepted
+- **Phase:** 8
+- **Context:** Baum-Welch's M-step re-estimates emission parameters from weighted observations. For a
+  Gaussian this is a specific closed-form formula (weighted mean/variance) — but
+  [D-005](05_DECISION_LOG.md) already committed the HMM machinery to depending on the
+  `EmissionDistribution` abstraction, not directly on Gaussian math, specifically so future emissions
+  (Student-t, Phase 13) could be swapped in without touching the rest of the system.
+- **Alternatives considered:**
+  - `BaumWelchTrainer` hardcodes the Gaussian M-step formula directly (constructs
+    `GaussianEmission(mean=..., std=...)` inline) — simple, but ties the trainer to one specific emission
+    type, breaking exactly the abstraction D-005 established.
+  - Add `fit(weights, observations) -> EmissionDistribution` as a new abstract method — `BaumWelchTrainer`
+    calls `emissions[state].fit(...)` polymorphically, working for whatever emission type is supplied.
+    **Chosen.**
+- **Decision:** `EmissionDistribution` gains a fourth abstract method, `fit()`. `GaussianEmission.fit()`
+  implements the weighted mean/variance M-step formula from
+  [10_MATHEMATICAL_FOUNDATIONS](10_MATHEMATICAL_FOUNDATIONS.md). Returns a **new** instance — the
+  codebase's existing immutable-update convention (`TransitionMatrix` is likewise replaced, not mutated,
+  each Baum-Welch iteration).
+- **Rationale:** Preserves D-005's entire purpose. A future `StudentTEmission` only needs to implement its
+  own `fit()`; `BaumWelchTrainer` needs no changes.
+- **Consequences:** Every future `EmissionDistribution` subclass must implement `fit()`, `pdf()`,
+  `log_pdf()`, and `sample()` — four abstract methods total. Per [L-001](09_LEARNING_LOG.md), each needs
+  its own `@abstractmethod`, individually verified — not assumed from the class's general shape.
+
+---
+
 # Open Decisions (to be resolved before or during the relevant phase)
 
 These are known choices that are **not yet decided**. They are listed here so they are not forgotten;
