@@ -312,3 +312,67 @@ $$
 terms too: at the very last observation, there *is* no future left to incorporate, so smoothing and
 filtering have nothing left to disagree about. If `PosteriorTable.gamma[-1]` does not exactly match
 `ForwardTable.filtered_probabilities[-1]`, something in either recursion is wrong.
+
+---
+
+# The Viterbi Algorithm
+
+## Motivation
+
+Forward and Posterior both answer "how likely is state $i$ *at time $t$*" — independently, one time step
+at a time. Neither answers a genuinely different question: "what is the single most likely **complete
+sequence** of regimes, taken together, that explains the whole dataset?" These are not the same thing.
+Picking $\arg\max_i \gamma_t(i)$ at every $t$ independently and gluing the choices together can produce a
+sequence that is not even valid under the model — nothing in that per-timestep argmax checks that
+consecutive picks are reachable from each other via $A$. Viterbi finds the single best *joint* path.
+
+## The Viterbi variable
+
+$$
+\delta_t(j) = \max_{z_1, \ldots, z_{t-1}} P(z_1, \ldots, z_{t-1}, z_t = j, y_1, \ldots, y_t)
+$$
+
+The probability of the *single best* path ending in state $j$ at time $t$, together with the
+observations. Structurally identical to $\alpha_t(j)$, with one change: **max** instead of **sum** over
+the incoming states.
+
+## Recursion
+
+**Base case** ($t=1$): identical to Forward's — no path exists yet to choose among:
+
+$$
+\delta_1(i) = \pi_i \cdot b_i(y_1)
+$$
+
+**Recursive case** ($t>1$): instead of summing over every possible previous state $i$ (Forward), keep
+only the *best* one:
+
+$$
+\delta_t(j) = \left[ \max_i \delta_{t-1}(i) \cdot A_{ij} \right] \cdot b_j(y_t)
+$$
+
+Alongside $\delta$, track **which** $i$ achieved that max — this is what makes backtracking possible:
+
+$$
+\psi_t(j) = \arg\max_i \left[ \delta_{t-1}(i) \cdot A_{ij} \right]
+$$
+
+## Termination and backtracking
+
+The best final state is whichever has the highest $\delta_T(i)$. Every earlier state in the optimal path
+is then recovered by walking $\psi$ backward — each state "remembers" which previous state produced it:
+
+$$
+z^*_T = \arg\max_i \delta_T(i), \qquad z^*_t = \psi_{t+1}(z^*_{t+1}) \text{ for } t = T-1, \ldots, 1
+$$
+
+## Log-space: simpler here than for Forward/Backward
+
+$$
+\log \delta_t(j) = \max_i \left[ \log \delta_{t-1}(i) + \log A_{ij} \right] + \log b_j(y_t)
+$$
+
+No `log_sum_exp` is needed — $\max$ commutes with the monotonic $\log$ directly
+($\log(\max_i x_i) = \max_i(\log x_i)$), unlike $\log(\sum_i x_i)$, which does not equal
+$\sum_i \log(x_i)$. Viterbi's recursion is arguably *simpler* to make numerically stable than Forward's,
+precisely because it never needs to add probabilities together — only compare them.

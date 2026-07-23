@@ -156,3 +156,30 @@
 - **Follow-up:** Documented in
   [10_MATHEMATICAL_FOUNDATIONS](10_MATHEMATICAL_FOUNDATIONS.md#gaussian-emission) — the $\sigma$ vs.
   peak-density threshold and its effect on `cumulative_log_likelihood`'s direction.
+
+## L-006 — In a summed recursion, every factor that varies with the sum's index must be recomputed per term
+
+- **Date:** 2026-07-23
+- **Phase:** 5
+- **What happened:** The first attempt at `BackwardAlgorithm.run()` computed a single emission `log_pdf`
+  value using the *current* (source) state and added it **outside** the `log_sum_exp`, instead of
+  computing one emission value per *destination* state $j$ and including it **inside** each term of the
+  sum. This produced silently wrong numbers for short sequences (no crash — the test comparing against a
+  hand-derived reference is what caught it) and only crashed with an `IndexError` on long sequences,
+  because an unrelated second bug (indexing the transition matrix by time `t` instead of by state) was
+  present at the same time and masked the first.
+- **Why it happened:** The recursion $\beta_t(i) = \sum_j A_{ij} \cdot b_j(y_{t+1}) \cdot \beta_{t+1}(j)$
+  has three factors inside the sum over $j$, and *all three* depend on $j$ — not just the ones that look
+  like they obviously should. It's tempting to compute "the" emission once using whichever state variable
+  is already in scope (here, the source state, called `state`) — valid only if that term doesn't actually
+  vary with the thing being summed over. Here it does: $b_j(y_{t+1})$ differs for every destination $j$,
+  so it must be recomputed once per term of the sum, not once per outer state.
+- **What was learned:** Before coding any formula with a $\Sigma$, check explicitly which of the summed
+  factors vary with the sum's index — every one that does must be represented as a vector matching that
+  index's range, not a scalar borrowed from a different, already-in-scope variable. A wrong-but-plausible
+  scalar substitution can look fine at a glance and even produce *some* number without erroring, revealing
+  itself as wrong only through numeric comparison against an independent reference, or on inputs large
+  enough to expose a second, unrelated bug.
+- **Follow-up:** No new rule — reinforces why `test_matches_manual_computation_for_a_small_toy_example`
+  (comparison against a hand-derived reference) catches recursion bugs that produce a number without
+  crashing, which a "does it run" check alone would miss.
