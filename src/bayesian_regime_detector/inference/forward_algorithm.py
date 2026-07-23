@@ -17,21 +17,27 @@ class ForwardAlgorithm:
         self.initial_distribution = initial_distribution
         self.transition_matrix = transition_matrix
         self.emissions = emissions
-        if not (len(self.emissions) == self.transition_matrix.n_states == len(self.initial_distribution)):
-            raise ValueError("The number of emissions, states in the transition matrix, and initial distribution must be the same.")
+        n_states = self.transition_matrix.n_states
+        if not (len(self.emissions) == n_states == len(self.initial_distribution)):
+            raise ValueError(
+                "The number of emissions, states in the transition matrix, and initial "
+                "distribution must be the same."
+            )
     
     def run(self, observations: ObservationSequence) -> ForwardTable:
-        T = len(observations)
-        log_alpha = np.empty((T, self.transition_matrix.n_states))
-        for t in range(T):
+        n_steps = len(observations)
+        log_alpha = np.empty((n_steps, self.transition_matrix.n_states))
+        for t in range(n_steps):
             for state in range(self.transition_matrix.n_states):
+                log_emission = self.emissions[state].log_pdf(observations.observations[t])
                 if t == 0:
-                    log_alpha[0, state] = np.log(self.initial_distribution[state]) + self.emissions[state].log_pdf(observations.observations[t])
+                    log_alpha[0, state] = np.log(self.initial_distribution[state]) + log_emission
                 else:
-                    log_alpha[t, state] = self.emissions[state].log_pdf(observations.observations[t]) + log_sum_exp(
-                        log_alpha[t - 1] + np.log(self.transition_matrix.matrix[:, state])
+                    log_transition_terms = log_alpha[t - 1] + np.log(
+                        self.transition_matrix.matrix[:, state]
                     )
-            
+                    log_alpha[t, state] = log_emission + log_sum_exp(log_transition_terms)
+
         return ForwardTable(log_alpha=log_alpha)
         
         

@@ -1,5 +1,7 @@
 import numpy as np
+
 from bayesian_regime_detector.inference.log_space import log_sum_exp
+
 
 class ForwardTable:
     def __init__(self, log_alpha: np.ndarray) -> None:
