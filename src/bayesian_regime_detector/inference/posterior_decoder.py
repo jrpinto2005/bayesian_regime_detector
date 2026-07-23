@@ -5,7 +5,6 @@ import numpy as np
 from bayesian_regime_detector.inference.backward_table import BackwardTable
 from bayesian_regime_detector.inference.forward_table import ForwardTable
 from bayesian_regime_detector.inference.log_space import log_sum_exp
-from bayesian_regime_detector.inference.log_space import log_sum_exp
 from bayesian_regime_detector.inference.posterior_table import PosteriorTable
 
 
