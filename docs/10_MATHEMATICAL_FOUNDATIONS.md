@@ -208,3 +208,71 @@ which is what keeps the whole expression finite regardless of how extreme the or
     sums to 1; `log_alpha` and `cumulative_log_likelihood` do not).
 - **`ForwardAlgorithm`** executes the recursion above, one time step at a time, writing into a
   `ForwardTable`.
+
+---
+
+# The Backward Algorithm
+
+## Motivation
+
+Forward's $\alpha_t(i)$ only uses observations up to $t$ — it answers "what's likely *right now*, given
+the past" (filtering). To eventually answer "what was likely *at time $t$*, given the *entire* sequence,
+including what happened afterward" (smoothing — Phase 6), the model also needs to summarize what the
+*future* observations imply. That is the backward variable.
+
+## The backward variable
+
+$$
+\beta_t(i) = P(y_{t+1}, \ldots, y_T \mid z_t = i)
+$$
+
+Unlike $\alpha_t(i)$ (a *joint* probability), $\beta_t(i)$ is a probability *conditioned on* being in
+state $i$ at time $t$ — and it only concerns observations *strictly after* $t$. It says nothing about how
+you got to state $i$; that's exactly why the recursion below never needs $\pi$.
+
+## Recursion
+
+**Base case** ($t = T$): there are no observations after the last one, so there is nothing to condition
+on — the probability of "no future data" is trivially certain:
+
+$$
+\beta_T(i) = 1 \quad \text{for every } i
+$$
+
+(in log-space: $\log \beta_T(i) = 0$).
+
+**Recursive case** ($t < T$): to know how likely the future is from state $i$ at time $t$, sum over every
+state $j$ you could transition *into* next — weighted by the transition probability $A_{ij}$, how well
+$y_{t+1}$ matches state $j$, and *that* state's own view of everything still further in the future:
+
+$$
+\beta_t(i) = \sum_j A_{ij} \cdot b_j(y_{t+1}) \cdot \beta_{t+1}(j)
+$$
+
+This is structurally the mirror image of Forward's recursion, propagating backward in time instead of
+forward. It needs the same `log_sum_exp` stabilization, for the same reason (D-012).
+
+## Why `BackwardAlgorithm` never takes `π`
+
+Forward's base case needs $\pi_i$ because $\alpha_1(i)$ asks "how did I start". Backward's base case
+needs nothing beyond "there's no future left" — $\beta_t(i)$ is defined *starting from* being in state
+$i$, never asking how you arrived there. This is why `BackwardAlgorithm`'s constructor takes only the
+transition matrix and the emissions, not an initial distribution.
+
+## Combining Forward and Backward: a coherence check, not smoothing yet
+
+A useful identity holds for **every** $t$, not just $t=T$:
+
+$$
+P(y_1, \ldots, y_T) = \sum_i \alpha_t(i) \cdot \beta_t(i)
+$$
+
+The total likelihood of the whole sequence can be recovered by combining $\alpha$ and $\beta$ at *any*
+meeting point $t$, and every choice of $t$ must agree on the same value. This is a strong correctness
+check: it links "everything explained by the past" and "everything explained by the future" at a chosen
+instant, and they have to reconstruct the same whole. If this disagrees for some $t$, the recursion (in
+either direction) has a bug.
+
+This identity does **not** yet give the smoothing probability $\gamma_t(i) = P(z_t = i \mid y_{1:T})$ —
+that requires normalizing $\alpha_t(i) \cdot \beta_t(i)$ by the sum above, which is
+[Phase 6](04_IMPLEMENTATION_ROADMAP.md)'s job (`PosteriorDecoder`), not Backward's.
