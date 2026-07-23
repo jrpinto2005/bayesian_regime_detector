@@ -82,3 +82,46 @@
   for any "one series per category" plot, written before the aggregate test, not as an afterthought.
 - **Follow-up:** No new documented rule — a testing habit to apply directly the next time a "per-group"
   visualization is built.
+
+## L-003 — `log_sum_exp`'s max-subtraction is the entire reason log-space works, not a style choice
+
+- **Date:** 2026-07-22
+- **Phase:** 4
+- **What happened:** Implementing `ForwardAlgorithm`'s recursive step required combining log-space
+  forward variables through the transition matrix, and it wasn't initially clear why a hand-rolled
+  `log_sum_exp` was necessary at all instead of, say, `log(sum(exp(x)))` computed directly.
+- **Why it happened:** The whole point of working in log-space is to avoid underflow — but naively
+  exponentiating, summing, and re-logging reintroduces the *exact same* underflow/overflow problem it was
+  meant to solve: if every value being summed is very negative, every `exp(x_i)` underflows to `0.0`
+  before the sum ever happens, and `log(0.0) = -∞`. This isn't obvious from the formula alone; it only
+  becomes clear by tracing through what happens numerically when the inputs are extreme.
+  `log_sum_exp`'s trick — subtract the max before exponentiating, add it back after — is what actually
+  prevents this, and is not optional or stylistic.
+- **What was learned:** Any summation that happens *inside* a log-space computation must go through this
+  stabilization; "it's just a logarithm" is not enough reasoning to trust a log-space algorithm is
+  actually numerically safe. The correctness of the whole Forward recursion depends on every such sum
+  using `log_sum_exp`, not a subset of them.
+- **Follow-up:** Already documented mathematically in
+  [10_MATHEMATICAL_FOUNDATIONS](10_MATHEMATICAL_FOUNDATIONS.md#log_sum_exp-adding-numbers-that-are-stored-as-logarithms).
+  This entry records that internalizing *why* took real back-and-forth, not that new material was needed.
+
+## L-004 — Confusing "no previous timestep" with "no initial distribution needed"
+
+- **Date:** 2026-07-22
+- **Phase:** 4
+- **What happened:** Implementing the base case `α_1(i) = π_i · b_i(y_1)` caused real confusion: since
+  there is no `t=0` to transition from, it wasn't clear where `π` (the initial distribution) fits in, or
+  why `α_1(i)` doesn't simply sum to 1 the way a normal probability distribution would.
+- **Why it happened:** The transition matrix `A` only makes sense as "coming from a previous state" — but
+  `π` isn't a transition at all. It is a separate, independent input to the model (a length-`N` vector,
+  not a row of `A`), answering "what's the probability of each starting state" without reference to any
+  prior step. Because every test so far had already constructed `π` for you, it was never obvious that
+  `π` is just as much a value *you supply* as `A` is — not something the recursion derives on its own.
+- **What was learned:** An HMM needs three independent pieces of information — `π`, `A`, and the emission
+  distributions — none derivable from the others. `α_1(i)` does not sum to 1 because multiplying a
+  genuine probability distribution (`π`, which does sum to 1) by state-dependent density values (`b_i`,
+  which do not) breaks that property; only the normalized `filtered_probabilities` recovers it.
+- **Follow-up:** Documented in
+  [10_MATHEMATICAL_FOUNDATIONS](10_MATHEMATICAL_FOUNDATIONS.md#the-forward-variable) ("Why $\alpha_1(i)$
+  does not sum to 1..."). Where `π`'s value ultimately comes from (fixed vs. estimated) is
+  [Open Decision OD-C](05_DECISION_LOG.md), for Phase 8.
