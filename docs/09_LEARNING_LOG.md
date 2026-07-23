@@ -125,3 +125,34 @@
   [10_MATHEMATICAL_FOUNDATIONS](10_MATHEMATICAL_FOUNDATIONS.md#the-forward-variable) ("Why $\alpha_1(i)$
   does not sum to 1..."). Where `π`'s value ultimately comes from (fixed vs. estimated) is
   [Open Decision OD-C](05_DECISION_LOG.md), for Phase 8.
+
+## L-005 — Whether `cumulative_log_likelihood` rises or falls depends on `std`, not "model quality"
+
+- **Date:** 2026-07-22
+- **Phase:** 4
+- **What happened:** Seeing `cumulative_log_likelihood` increase over time (in a `std=0.01` example) was
+  read as "the estimation is improving" — conflating it with a completely different concept (Baum-Welch's
+  guarantee that likelihood never decreases across parameter-fitting *iterations*, Phase 8). Several
+  explanation attempts didn't land — including, unhelpfully, contrasting it with Baum-Welch itself, a
+  concept not yet built. What finally worked was going one level *more* concrete, not more abstract: the
+  peak density of a Gaussian is $1/(\sigma\sqrt{2\pi})$, which exceeds $1$ once
+  $\sigma < 1/\sqrt{2\pi} \approx 0.399$; since samples drawn from a Gaussian cluster near its mean by
+  construction, a narrow $\sigma$ means most real observations land where density is highest, so their
+  $\log b_i(y_t)$ is positive on average — confirmed empirically (mean `log_pdf` over 10,000 samples:
+  $-1.417$ for $\sigma=1$, $+3.192$ for $\sigma=0.01$).
+- **Why it happened:** `cumulative_log_likelihood` accumulates over **time**, within one Forward pass,
+  under **fixed** parameters — nothing trains or updates. Whether it trends up or down is pure arithmetic
+  (whether typical `log_pdf` terms are positive or negative, which depends only on $\sigma$ relative to
+  the threshold above), with zero relationship to "how good" the model is or whether it is learning
+  anything. Baum-Welch's "likelihood never decreases" is a genuinely different quantity along a different
+  axis (iteration, not time) — bringing it up as a contrast added confusion instead of removing it.
+- **What was learned:** (1) An abstract fact ("a density has no upper bound of 1, unlike a probability")
+  only became intuitive once tied to a concrete, checkable number — the peak-density formula plus an
+  empirical average over real samples settled it, where restating the idea in new words did not. (2) When
+  an explanation isn't landing, reaching for a comparison to an unfamiliar, not-yet-built concept is more
+  likely to compound confusion than resolve it — better to stay inside already-understood concrete
+  material (here, the `log_alpha` table already walked through) and go one level *more* concrete, not one
+  level more abstract.
+- **Follow-up:** Documented in
+  [10_MATHEMATICAL_FOUNDATIONS](10_MATHEMATICAL_FOUNDATIONS.md#gaussian-emission) — the $\sigma$ vs.
+  peak-density threshold and its effect on `cumulative_log_likelihood`'s direction.

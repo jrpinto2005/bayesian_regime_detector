@@ -61,6 +61,26 @@ $y$, and $\log(0.0) = -\infty$, which carries no information about *how* unlikel
 `scipy.stats.norm.logpdf` uses the algebraic form directly, never passing through the raw density. See
 [D-012](05_DECISION_LOG.md).
 
+## Peak density can exceed 1 — and why that makes accumulated log-likelihood go up, not just down
+
+A density is not a probability: nothing bounds it by $1$. The Gaussian's density at its own mean (its
+maximum) is:
+
+$$
+b_i(\mu_i) = \frac{1}{\sigma_i \sqrt{2\pi}}
+$$
+
+This exceeds $1$ whenever $\sigma_i < 1/\sqrt{2\pi} \approx 0.399$. Since samples drawn from a Gaussian
+cluster near its mean by construction, a narrow $\sigma_i$ means most *real* observations land where the
+density is highest — so $\log b_i(y_t)$ is positive on average for narrow emissions, negative on average
+for wide ones (empirically: mean `log_pdf` over 10,000 samples is $-1.417$ for $\sigma=1$, $+3.192$ for
+$\sigma=0.01$).
+
+This directly determines whether `ForwardTable.cumulative_log_likelihood` (below) trends up or down over
+time: it sums a `log_pdf` term at every step, so a model with narrow emissions accumulates a rising curve,
+and one with wide emissions accumulates a falling curve — for reasons entirely about $\sigma$, unrelated
+to how well the model is "learning" (nothing is being learned yet — see [L-005](09_LEARNING_LOG.md)).
+
 ---
 
 # Transition Matrix and the Markov Property
@@ -177,8 +197,14 @@ which is what keeps the whole expression finite regardless of how extreme the or
 
 ## What `ForwardTable` and `ForwardAlgorithm` each own
 
-- **`ForwardTable`** stores `log_alpha` (shape $(T, N)$) and derives `log_likelihood` (via
-  `log_sum_exp` on the final row) and `filtered_probabilities` (each row normalized via `log_sum_exp`,
-  then exponentiated).
+- **`ForwardTable`** stores `log_alpha` (shape $(T, N)$) and derives:
+  - `log_likelihood` — $\log P(y_1, \ldots, y_T)$, via `log_sum_exp` on the *final* row only.
+  - `cumulative_log_likelihood` — $\log P(y_1, \ldots, y_t)$ for *every* $t$, i.e. `log_sum_exp` applied
+    to each row independently. `log_likelihood` is just this array's last element. Collapses each row of
+    $\alpha_t(i)$ — the joint plausibility of "state $i$ AND the data so far" — into a single number:
+    the plausibility of the data so far, full stop, regardless of which state path produced it. Whether
+    this trends up or down over time is explained above ("Peak density can exceed 1...").
+  - `filtered_probabilities` — each row normalized via `log_sum_exp`, then exponentiated (this is what
+    sums to 1; `log_alpha` and `cumulative_log_likelihood` do not).
 - **`ForwardAlgorithm`** executes the recursion above, one time step at a time, writing into a
   `ForwardTable`.
