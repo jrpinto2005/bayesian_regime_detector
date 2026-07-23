@@ -1,5 +1,6 @@
-from bayesian_regime_detector.inference.forward_table import ForwardTable
 import matplotlib.pyplot as plt
+
+from bayesian_regime_detector.inference.forward_table import ForwardTable
 
 
 def plot_filtered_probabilities(table: ForwardTable, ax: plt.Axes | None = None) -> plt.Axes:
