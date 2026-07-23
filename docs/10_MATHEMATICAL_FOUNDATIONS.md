@@ -112,6 +112,16 @@ $$
 
 This is exactly what `ForwardTable.filtered_probabilities` computes.
 
+**Why $\alpha_1(i)$ does not sum to 1, even though $\pi$ does.** $\pi$ is a genuine probability
+distribution over a discrete event (which state you start in), so it sums to 1 by construction. But
+$\alpha_1(i) = \pi_i \cdot b_i(y_1)$ multiplies $\pi$ by a *different* density value $b_i(y_1)$ for each
+state — and nothing constrains those densities to sum to anything in particular (they can be far above
+or below 1, and differ wildly between states depending on how well each one explains $y_1$). Multiplying
+a distribution that sums to 1 by per-state factors that don't preserves nothing. $\sum_i \alpha_1(i)$ is
+instead $P(y_1)$ — the marginal probability of the observation itself, under the model — not 1. Only
+after dividing by that sum (normalizing) does the result become a genuine probability distribution again:
+`filtered_probabilities`.
+
 ## Recursion
 
 **Base case** ($t = 1$): before any transition has happened, the joint probability of starting in state
