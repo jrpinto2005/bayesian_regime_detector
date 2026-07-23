@@ -34,23 +34,24 @@ Rule of thumb: on real data, *true* quantities are unknowable; we only ever have
 
 # Notation Conventions
 
-Used consistently across code and docs. (The concrete array layout — `(T, N)` vs `(N, T)` — is open
-decision **OD-B** in [05_DECISION_LOG](05_DECISION_LOG.md).)
+Used consistently across code and docs. Rendered as LaTeX — see
+[10_MATHEMATICAL_FOUNDATIONS](10_MATHEMATICAL_FOUNDATIONS.md) for the "viewing the math" note (D-014).
+Array layout is $(T, N)$ — time as the outer axis — resolved in [D-012](05_DECISION_LOG.md).
 
 | Symbol | Meaning |
 |--------|---------|
-| `T` | Number of time steps (length of the sequence). |
-| `N` | Number of hidden states / regimes. |
-| `t` | A time index, `1 ≤ t ≤ T`. |
-| `y_t` | The observation (return) at time `t`. |
-| `z_t` | The hidden state at time `t`. |
-| `π` | Initial state distribution, `π_i = P(z_1 = i)`. |
-| `A` | Transition matrix, `A_ij = P(z_{t+1} = j \| z_t = i)`. |
-| `b_i(y_t)` | Emission probability (density) of observation `y_t` under state `i`. |
-| `α_t(i)` | Forward variable (see **Forward algorithm**). |
-| `β_t(i)` | Backward variable (see **Backward algorithm**). |
-| `γ_t(i)` | Posterior `P(z_t = i \| y_{1:T})` (see **Posterior / smoothing**). |
-| `^` (hat) | Denotes an **estimated** quantity, e.g. `Â`, `ẑ_t`. |
+| $T$ | Number of time steps (length of the sequence). |
+| $N$ | Number of hidden states / regimes. |
+| $t$ | A time index, $1 \leq t \leq T$. |
+| $y_t$ | The observation (return) at time $t$. |
+| $z_t$ | The hidden state at time $t$. |
+| $\pi$ | Initial state distribution, $\pi_i = P(z_1 = i)$. |
+| $A$ | Transition matrix, $A_{ij} = P(z_{t+1} = j \mid z_t = i)$. |
+| $b_i(y_t)$ | Emission probability (density) of observation $y_t$ under state $i$. |
+| $\alpha_t(i)$ | Forward variable (see **Forward algorithm**, [10_MATHEMATICAL_FOUNDATIONS](10_MATHEMATICAL_FOUNDATIONS.md)). |
+| $\beta_t(i)$ | Backward variable (see **Backward algorithm**). |
+| $\gamma_t(i)$ | Posterior $P(z_t = i \mid y_{1:T})$ (see **Posterior / smoothing**). |
+| $\hat{\cdot}$ (hat) | Denotes an **estimated** quantity, e.g. $\hat{A}$, $\hat{z}_t$. |
 
 ---
 

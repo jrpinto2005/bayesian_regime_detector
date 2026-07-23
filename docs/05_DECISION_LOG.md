@@ -330,6 +330,30 @@
 - **Consequences:** [04_IMPLEMENTATION_ROADMAP](04_IMPLEMENTATION_ROADMAP.md)'s "Documentation
   Requirements" now references this document alongside the Decision Log, Glossary, and Learning Log.
 
+## D-014 — Mathematical notation in docs uses LaTeX delimiters, not plain-text pseudo-math
+
+- **Date:** 2026-07-22
+- **Status:** Accepted
+- **Phase:** 4 (documentation)
+- **Context:** `10_MATHEMATICAL_FOUNDATIONS.md`'s formulas were originally written as plain-text
+  approximations inside code fences (e.g. `α_t(j) = [ Σ_i α_{t-1}(i) · A_ij ] · b_j(y_t)`), which don't
+  render as real mathematical notation — no true fractions, subscripts, or summation symbols. A real
+  readability problem for a document whose entire purpose is presenting derivations clearly.
+- **Alternatives considered:**
+  - Plain-text / Unicode approximations — renders identically everywhere (any editor, terminal, GitHub)
+    with zero setup, but never looks like real math.
+  - Images of typeset equations — true LaTeX quality, but disconnected from source (can't be diffed or
+    edited as text), and extra tooling overhead for every future formula.
+  - LaTeX math delimiters (`$...$` inline, `$$...$$` block) — renders natively in VS Code's built-in
+    Markdown Preview (KaTeX, no extension needed) and on GitHub.com if the repo is ever pushed there; the
+    source stays plain, diffable text. **Chosen.**
+- **Decision:** All math in `docs/` uses standard LaTeX delimiters going forward. Viewing requires the
+  Markdown Preview (not the raw source pane) in VS Code, or GitHub's web renderer.
+- **Rationale:** Zero new dependencies, renders correctly in tools already in use, keeps formulas as
+  reviewable plain text rather than opaque images.
+- **Consequences:** `07_GLOSSARY.md`'s notation table and `10_MATHEMATICAL_FOUNDATIONS.md` were converted
+  to this format. Any future math added to any doc should follow the same convention.
+
 ---
 
 # Open Decisions (to be resolved before or during the relevant phase)
