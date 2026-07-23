@@ -92,8 +92,11 @@ def test_fit_recovers_true_parameters_with_uniform_weights():
 def test_fit_weights_observations_proportionally():
     # Zero-weighting one observation should exclude it entirely from the fit, not just
     # down-weight it -- fitted mean should land exactly on the remaining observations.
+    # (-1.0, 1.0) are used instead of two identical values so the effectively-weighted
+    # subset still has nonzero variance -- a degenerate zero-variance fit would legitimately
+    # be rejected by the constructor, which isn't what this test is checking.
     emission = GaussianEmission(mean=0.0, std=1.0)
-    observations = np.array([0.0, 0.0, 10.0])
+    observations = np.array([-1.0, 1.0, 10.0])
     weights = np.array([1.0, 1.0, 0.0])
 
     fitted = emission.fit(weights, observations)
