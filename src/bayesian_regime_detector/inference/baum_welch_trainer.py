@@ -25,7 +25,6 @@ class BaumWelchTrainer:
     ) -> TrainingResult:
         n_states = transition_matrix.n_states
         converged = False
-        prev_log_likelihood = -np.inf
         posterior_decoder = PosteriorDecoder()
         log_likelihood_history = np.empty(self.max_iterations)
         for iteration in range(self.max_iterations):
@@ -55,21 +54,32 @@ class BaumWelchTrainer:
                 observations=observations
             )
             log_likelihood_history[iteration] = forward_table.log_likelihood
-            if iteration > 0: 
-                if abs(log_likelihood_history[iteration] - log_likelihood_history[iteration - 1]) < self.tolerance:
+            if iteration > 0:
+                likelihood_delta = (
+                    log_likelihood_history[iteration] - log_likelihood_history[iteration - 1]
+                )
+                if abs(likelihood_delta) < self.tolerance:
                     converged = True
                     break
-            #M-step: Update parameters
-            
+            # M-step: update parameters
+
             initial_distribution = posterior_table.gamma[0]
-            
+
             new_transition_matrix = np.empty((n_states, n_states))
             for i in range(n_states):
                 for j in range(n_states):
-                    new_transition_matrix[i,j] = xi[:, i, j].sum() / posterior_table.gamma[:-1, i].sum()
+                    new_transition_matrix[i, j] = (
+                        xi[:, i, j].sum() / posterior_table.gamma[:-1, i].sum()
+                    )
             transition_matrix = TransitionMatrix(new_transition_matrix)
 
-            emissions = [emissions[state].fit(weights=posterior_table.gamma[:, state], observations=observations.observations) for state in range(n_states)]
+            emissions = [
+                emissions[state].fit(
+                    weights=posterior_table.gamma[:, state],
+                    observations=observations.observations,
+                )
+                for state in range(n_states)
+            ]
         return TrainingResult(
             initial_distribution=initial_distribution,
             transition_matrix=transition_matrix,
