@@ -78,3 +78,37 @@ def test_result_initial_distribution_sums_to_one():
     result = trainer.fit(observations, INITIAL_GUESS_PI, INITIAL_GUESS_A, INITIAL_GUESS_EMISSIONS)
 
     assert result.initial_distribution.sum() == pytest.approx(1.0)
+
+
+def test_transition_matrix_history_length_matches_log_likelihood_history():
+    observations = _synthetic_observations()
+    trainer = BaumWelchTrainer(max_iterations=50, tolerance=1e-6)
+    result = trainer.fit(observations, INITIAL_GUESS_PI, INITIAL_GUESS_A, INITIAL_GUESS_EMISSIONS)
+
+    assert len(result.transition_matrix_history) == len(result.log_likelihood_history)
+
+
+def test_emissions_history_length_matches_log_likelihood_history():
+    observations = _synthetic_observations()
+    trainer = BaumWelchTrainer(max_iterations=50, tolerance=1e-6)
+    result = trainer.fit(observations, INITIAL_GUESS_PI, INITIAL_GUESS_A, INITIAL_GUESS_EMISSIONS)
+
+    assert len(result.emissions_history) == len(result.log_likelihood_history)
+
+
+def test_transition_matrix_history_starts_with_the_initial_guess():
+    observations = _synthetic_observations()
+    trainer = BaumWelchTrainer(max_iterations=50, tolerance=1e-6)
+    result = trainer.fit(observations, INITIAL_GUESS_PI, INITIAL_GUESS_A, INITIAL_GUESS_EMISSIONS)
+
+    assert np.array_equal(result.transition_matrix_history[0].matrix, INITIAL_GUESS_A.matrix)
+
+
+def test_emissions_history_starts_with_the_initial_guess():
+    observations = _synthetic_observations()
+    trainer = BaumWelchTrainer(max_iterations=50, tolerance=1e-6)
+    result = trainer.fit(observations, INITIAL_GUESS_PI, INITIAL_GUESS_A, INITIAL_GUESS_EMISSIONS)
+
+    first_stds = sorted(e.std for e in result.emissions_history[0])
+    expected_stds = sorted(e.std for e in INITIAL_GUESS_EMISSIONS)
+    assert first_stds == pytest.approx(expected_stds)
