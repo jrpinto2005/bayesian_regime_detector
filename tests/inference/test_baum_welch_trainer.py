@@ -25,34 +25,58 @@ def _synthetic_observations(n_steps: int = 3000, seed: int = 0):
     return generator.generate(n_steps=n_steps).observations
 
 
-def test_log_likelihood_never_decreases():
+@pytest.fixture(scope="module")
+def standard_result():
+    # Shared across every test that only reads the outcome of this exact configuration --
+    # trainer.fit() over 3000 steps / up to 50 iterations is the expensive part of this file
+    # (~7s), so running it once instead of once per test keeps the suite fast.
     observations = _synthetic_observations()
     trainer = BaumWelchTrainer(max_iterations=50, tolerance=1e-6)
-    result = trainer.fit(observations, INITIAL_GUESS_PI, INITIAL_GUESS_A, INITIAL_GUESS_EMISSIONS)
+    return trainer.fit(observations, INITIAL_GUESS_PI, INITIAL_GUESS_A, INITIAL_GUESS_EMISSIONS)
 
-    diffs = np.diff(result.log_likelihood_history)
+
+def test_log_likelihood_never_decreases(standard_result):
+    diffs = np.diff(standard_result.log_likelihood_history)
     assert np.all(diffs >= -1e-6)
 
 
-def test_recovered_emission_parameters_approximate_true_values():
-    observations = _synthetic_observations()
-    trainer = BaumWelchTrainer(max_iterations=50, tolerance=1e-6)
-    result = trainer.fit(observations, INITIAL_GUESS_PI, INITIAL_GUESS_A, INITIAL_GUESS_EMISSIONS)
-
+def test_recovered_emission_parameters_approximate_true_values(standard_result):
     # Sorted to be robust to label-switching (which state index ends up meaning what).
-    recovered_stds = sorted(e.std for e in result.emissions)
+    recovered_stds = sorted(e.std for e in standard_result.emissions)
     assert recovered_stds[0] == pytest.approx(0.01, abs=0.005)
     assert recovered_stds[1] == pytest.approx(0.05, abs=0.02)
 
 
-def test_recovered_transition_matrix_approximates_true_persistence():
-    observations = _synthetic_observations()
-    trainer = BaumWelchTrainer(max_iterations=50, tolerance=1e-6)
-    result = trainer.fit(observations, INITIAL_GUESS_PI, INITIAL_GUESS_A, INITIAL_GUESS_EMISSIONS)
-
-    recovered_diagonal = sorted(np.diag(result.transition_matrix.matrix))
+def test_recovered_transition_matrix_approximates_true_persistence(standard_result):
+    recovered_diagonal = sorted(np.diag(standard_result.transition_matrix.matrix))
     assert recovered_diagonal[0] == pytest.approx(0.90, abs=0.05)
     assert recovered_diagonal[1] == pytest.approx(0.95, abs=0.05)
+
+
+def test_result_initial_distribution_sums_to_one(standard_result):
+    assert standard_result.initial_distribution.sum() == pytest.approx(1.0)
+
+
+def test_transition_matrix_history_length_matches_log_likelihood_history(standard_result):
+    assert len(standard_result.transition_matrix_history) == len(
+        standard_result.log_likelihood_history
+    )
+
+
+def test_emissions_history_length_matches_log_likelihood_history(standard_result):
+    assert len(standard_result.emissions_history) == len(standard_result.log_likelihood_history)
+
+
+def test_transition_matrix_history_starts_with_the_initial_guess(standard_result):
+    assert np.array_equal(
+        standard_result.transition_matrix_history[0].matrix, INITIAL_GUESS_A.matrix
+    )
+
+
+def test_emissions_history_starts_with_the_initial_guess(standard_result):
+    first_stds = sorted(e.std for e in standard_result.emissions_history[0])
+    expected_stds = sorted(e.std for e in INITIAL_GUESS_EMISSIONS)
+    assert first_stds == pytest.approx(expected_stds)
 
 
 def test_respects_max_iterations_when_convergence_is_not_reached():
@@ -70,45 +94,3 @@ def test_converged_flag_set_when_tolerance_is_easily_met():
 
     assert result.converged is True
     assert len(result.log_likelihood_history) < 50
-
-
-def test_result_initial_distribution_sums_to_one():
-    observations = _synthetic_observations()
-    trainer = BaumWelchTrainer(max_iterations=50, tolerance=1e-6)
-    result = trainer.fit(observations, INITIAL_GUESS_PI, INITIAL_GUESS_A, INITIAL_GUESS_EMISSIONS)
-
-    assert result.initial_distribution.sum() == pytest.approx(1.0)
-
-
-def test_transition_matrix_history_length_matches_log_likelihood_history():
-    observations = _synthetic_observations()
-    trainer = BaumWelchTrainer(max_iterations=50, tolerance=1e-6)
-    result = trainer.fit(observations, INITIAL_GUESS_PI, INITIAL_GUESS_A, INITIAL_GUESS_EMISSIONS)
-
-    assert len(result.transition_matrix_history) == len(result.log_likelihood_history)
-
-
-def test_emissions_history_length_matches_log_likelihood_history():
-    observations = _synthetic_observations()
-    trainer = BaumWelchTrainer(max_iterations=50, tolerance=1e-6)
-    result = trainer.fit(observations, INITIAL_GUESS_PI, INITIAL_GUESS_A, INITIAL_GUESS_EMISSIONS)
-
-    assert len(result.emissions_history) == len(result.log_likelihood_history)
-
-
-def test_transition_matrix_history_starts_with_the_initial_guess():
-    observations = _synthetic_observations()
-    trainer = BaumWelchTrainer(max_iterations=50, tolerance=1e-6)
-    result = trainer.fit(observations, INITIAL_GUESS_PI, INITIAL_GUESS_A, INITIAL_GUESS_EMISSIONS)
-
-    assert np.array_equal(result.transition_matrix_history[0].matrix, INITIAL_GUESS_A.matrix)
-
-
-def test_emissions_history_starts_with_the_initial_guess():
-    observations = _synthetic_observations()
-    trainer = BaumWelchTrainer(max_iterations=50, tolerance=1e-6)
-    result = trainer.fit(observations, INITIAL_GUESS_PI, INITIAL_GUESS_A, INITIAL_GUESS_EMISSIONS)
-
-    first_stds = sorted(e.std for e in result.emissions_history[0])
-    expected_stds = sorted(e.std for e in INITIAL_GUESS_EMISSIONS)
-    assert first_stds == pytest.approx(expected_stds)
