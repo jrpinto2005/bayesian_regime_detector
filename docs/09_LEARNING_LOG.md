@@ -183,3 +183,32 @@
 - **Follow-up:** No new rule — reinforces why `test_matches_manual_computation_for_a_small_toy_example`
   (comparison against a hand-derived reference) catches recursion bugs that produce a number without
   crashing, which a "does it run" check alone would miss.
+
+## L-007 — Understanding the math does not guarantee correctly wiring already-built pieces together
+
+- **Date:** 2026-07-23
+- **Phase:** 8
+- **What happened:** Implementing `BaumWelchTrainer` took considerably longer and hit more bugs than any
+  previous phase, despite the underlying theory (EM, the E-step/M-step split) being genuinely understood
+  going in. Almost none of the bugs were mathematical: a stray `from sklearn.covariance import
+  log_likelihood` (an uninstalled, irrelevant dependency) that would have crashed the module on import; a
+  keyword argument name mismatch calling `ForwardAlgorithm`; `PosteriorDecoder.decode()` called with an
+  extra, unsupported `observations` argument; `GaussianEmission.fit()` called with the wrong keyword
+  (`gamma` instead of `weights`) and, separately, passed the whole `ObservationSequence` container instead
+  of its underlying `.observations` array; and a full E-step computation (`PairwisePosterior`) duplicated
+  needlessly. Every one of these was a previously-solved, independently-tested component being called
+  incorrectly, not a misunderstanding of what Baum-Welch computes.
+- **Why it happened:** Baum-Welch is the first algorithm in this project that is purely *orchestration* —
+  it does not introduce new mathematical machinery so much as call four already-built, already-correct
+  components (`ForwardAlgorithm`, `BackwardAlgorithm`, `PosteriorDecoder`, `PairwisePosterior`) plus
+  `GaussianEmission.fit()`, in the right order, with the right argument names and the right types, inside
+  a loop. That is a different skill from deriving or implementing any one of those pieces individually,
+  and it has its own distinct failure mode: passing a container object where the code inside expects the
+  array it wraps, or a keyword name that was never verified against the callee's actual signature.
+- **What was learned:** "I understand the math" and "I can correctly wire multiple independently-correct
+  components together" are separate competencies — get the second wrong and every symptom still shows up
+  as a runtime error, indistinguishable at a glance from an actual algorithmic mistake, until each call
+  site is checked against the real signature of what it's calling.
+- **Follow-up:** No new rule — a reminder to check actual call signatures (not the shape of the formula)
+  first when integrating multiple already-tested components, since that is where this phase's bugs
+  concentrated.

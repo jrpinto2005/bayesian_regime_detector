@@ -386,6 +386,32 @@
 
 ---
 
+## D-016 — `TrainingResult` stores full parameter history, not just final values
+
+- **Date:** 2026-07-23
+- **Status:** Accepted
+- **Phase:** 8
+- **Context:** The roadmap's Phase 8 visualizations include "parameter evolution" — but `TrainingResult`
+  only stored the *final* `transition_matrix`/`emissions`, plus `log_likelihood_history`. Visualizing how
+  parameters changed across iterations requires a snapshot at every iteration, not just the end.
+- **Alternatives considered:**
+  - Store extracted numeric summaries (mean/std arrays, persistence array) directly on `TrainingResult` —
+    convenient for plotting, but ties `TrainingResult` to Gaussian-specific concepts, breaking
+    [D-005](05_DECISION_LOG.md)/[D-015](05_DECISION_LOG.md)'s emission-agnostic design.
+  - Store the full parameter *objects* (`TransitionMatrix`, `list[EmissionDistribution]`) at every
+    iteration, and let the (necessarily emission-aware) visualization function extract whatever numeric
+    fields it needs — keeps `TrainingResult` itself emission-agnostic. **Chosen.**
+- **Decision:** `TrainingResult` gains `transition_matrix_history: list[TransitionMatrix]` and
+  `emissions_history: list[list[EmissionDistribution]]`, aligned by iteration index with
+  `log_likelihood_history` — index `i` holds the parameters *used to compute* that iteration's
+  log-likelihood (captured before that iteration's M-step), not the parameters produced by it.
+- **Rationale:** Preserves D-005/D-015's abstraction. A future `StudentTEmission` requires no change to
+  `TrainingResult` or `BaumWelchTrainer` — only its own visualization code, if ever needed.
+- **Consequences:** `BaumWelchTrainer.fit()` must append to both new history lists at the same point it
+  already records `log_likelihood_history[iteration]`.
+
+---
+
 # Open Decisions (to be resolved before or during the relevant phase)
 
 These are known choices that are **not yet decided**. They are listed here so they are not forgotten;
