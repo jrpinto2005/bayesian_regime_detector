@@ -3,7 +3,6 @@ from matplotlib import pyplot as plt
 from bayesian_regime_detector.inference.training_result import TrainingResult
 
 
-
 def plot_log_likelihood_history(result: TrainingResult, ax=None):
     if ax is None:
         fig, ax = plt.subplots()
