@@ -13,9 +13,13 @@ class TrainingResult:
         emissions: list[EmissionDistribution],
         log_likelihood_history: np.ndarray,
         converged: bool,
+        transition_matrix_history: list[TransitionMatrix] | None = None,
+        emissions_history: list[list[EmissionDistribution]] | None = None,
     ) -> None:
         self.initial_distribution = initial_distribution
         self.transition_matrix = transition_matrix
         self.emissions = emissions
         self.log_likelihood_history = log_likelihood_history
         self.converged = converged
+        self.transition_matrix_history = transition_matrix_history or []
+        self.emissions_history = emissions_history or []

@@ -27,6 +27,8 @@ class BaumWelchTrainer:
         converged = False
         posterior_decoder = PosteriorDecoder()
         log_likelihood_history = np.empty(self.max_iterations)
+        transition_matrix_history: list[TransitionMatrix] = []
+        emissions_history: list[list[EmissionDistribution]] = []
         for iteration in range(self.max_iterations):
             # E-step: Compute forward and backward tables
             forward_algorithm = ForwardAlgorithm(
@@ -54,6 +56,8 @@ class BaumWelchTrainer:
                 observations=observations
             )
             log_likelihood_history[iteration] = forward_table.log_likelihood
+            transition_matrix_history.append(transition_matrix)
+            emissions_history.append(emissions)
             if iteration > 0:
                 likelihood_delta = (
                     log_likelihood_history[iteration] - log_likelihood_history[iteration - 1]
@@ -86,5 +90,7 @@ class BaumWelchTrainer:
             emissions=emissions,
             log_likelihood_history=log_likelihood_history[:iteration + 1],
             converged=converged,
+            transition_matrix_history=transition_matrix_history,
+            emissions_history=emissions_history
         )
             
