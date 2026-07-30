@@ -66,6 +66,19 @@ def test_sample_returns_correctly_shaped_sequences():
     assert set(hidden_states.states).issubset({0, 1})
 
 
+def test_sample_first_observation_comes_from_the_first_hidden_states_own_emission():
+    # Forces the initial state to always be regime 1 (mean=5.0), so if observations[0]
+    # were drawn from the wrong emission (e.g. always emissions[0], mean=0.0), it would
+    # land far from 5.0 instead.
+    model = HiddenMarkovModel(
+        initial_distribution=np.array([0.0, 1.0]),
+        transition_matrix=TRANSITION_MATRIX,
+        emissions=EMISSIONS,
+    )
+    _, observations = model.sample(n_steps=1, rng=np.random.default_rng(0))
+    assert observations.observations[0] == pytest.approx(5.0, abs=1.0)
+
+
 def test_sample_is_reproducible_with_the_same_generator_state():
     model = _model()
     hidden_a, obs_a = model.sample(n_steps=30, rng=np.random.default_rng(3))
