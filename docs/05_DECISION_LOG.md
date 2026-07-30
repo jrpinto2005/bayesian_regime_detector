@@ -412,6 +412,35 @@
 
 ---
 
+## D-017 — `HiddenMarkovModel.sample()` builds directly on `TransitionMatrix`/`EmissionDistribution`, resolving D-011
+
+- **Date:** 2026-07-30
+- **Status:** Accepted (resolves D-011's "revisit when `HiddenMarkovModel` is built")
+- **Phase:** 9
+- **Context:** [D-011](05_DECISION_LOG.md) deferred refactoring `SyntheticGenerator` to use
+  `TransitionMatrix` until a second real consumer needed to share the object. `HiddenMarkovModel` now
+  needs a `sample()` method too — but `SyntheticGenerator` takes raw `np.ndarray` means/stds, not
+  `EmissionDistribution` objects, which is what `HiddenMarkovModel` actually holds.
+- **Alternatives considered:**
+  - Refactor `SyntheticGenerator`'s constructor to accept `TransitionMatrix`/`EmissionDistribution`, then
+    have `HiddenMarkovModel.sample()` delegate to it — unifies both, but changes `SyntheticGenerator`'s
+    public API, touching every already-passing Phase 1 test and every existing example script.
+  - `HiddenMarkovModel.sample()` implements its own short sampling loop directly on
+    `TransitionMatrix.next_state()` and `EmissionDistribution.sample()` — both already exist and are
+    tested; no changes to `SyntheticGenerator` at all. **Chosen.**
+- **Decision:** `HiddenMarkovModel.sample()` reimplements the generative loop using the formal objects it
+  already holds. `SyntheticGenerator` remains untouched — it still serves its original purpose (early-phase,
+  ground-truth-labeled synthetic data from raw parameters, validated against by every earlier phase).
+- **Rationale:** The duplication D-011 flagged was never really about `SyntheticGenerator` needing to
+  *become* `HiddenMarkovModel`'s sampler — they serve different purposes (`SyntheticGenerator`: generate
+  labeled data to validate algorithms against; `HiddenMarkovModel.sample()`: simulate from a model you've
+  built or fit). Now that both concrete needs exist side by side, keeping them separate — each built on
+  the primitive appropriate to its own inputs — is the correct resolution, not consolidation.
+- **Consequences:** The sampling loop now exists in two places, permanently — accepted, not deferred like
+  D-011 was.
+
+---
+
 # Open Decisions (to be resolved before or during the relevant phase)
 
 These are known choices that are **not yet decided**. They are listed here so they are not forgotten;
