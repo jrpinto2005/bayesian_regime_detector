@@ -5,46 +5,16 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "bayesian-regime-detector"
 version = "0.1.0"
-description = "Probabilistic regime detection built from first principles: synthetic HMMs through Bayesian HMMs, applied to the Colombian exchange rate (TRM)."
+description = "Detector de regimenes (alta/baja volatilidad) para la TRM colombiana, basado en un Hidden Markov Model."
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
     "numpy>=1.26",
     "scipy>=1.11",
-]
-
-[project.optional-dependencies]
-dev = [
-    "pytest>=8.0",
-    "ruff>=0.4",
-]
-viz = [
-    "matplotlib>=3.8",
-]
-validation = [
-    "hmmlearn>=0.3",
-]
-applied = [
-    "hmmlearn>=0.3",
     "pandas>=2.0",
-]
-bayesian = [
-    "pymc>=5.0",
-    "pymc-extras>=0.1",
+    "matplotlib>=3.8",
+    "hmmlearn>=0.3",
 ]
 
 [tool.setuptools.packages.find]
 where = ["src"]
-
-[tool.pytest.ini_options]
-testpaths = ["tests"]
-markers = [
-    "slow: runs real MCMC sampling; not deterministic-fast like the rest of the suite",
-]
-
-[tool.ruff]
-line-length = 100
-src = ["src", "tests"]
-
-[tool.ruff.lint]
-select = ["E", "F", "I", "N", "UP"]
