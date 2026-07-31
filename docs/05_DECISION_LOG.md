@@ -441,6 +441,78 @@
 
 ---
 
+## D-018 — Phase 10 validation against `hmmlearn`: results and understood differences
+
+- **Date:** 2026-07-30
+- **Status:** Accepted
+- **Phase:** 10
+- **Context:** [01_ENGINEERING_PHILOSOPHY](01_ENGINEERING_PHILOSOPHY.md#dependency-philosophy) allowed
+  `hmmlearn` specifically for validation at this phase. Both implementations were given the exact same
+  deliberately imperfect initial guess and fit on the exact same 3000-step synthetic dataset (true
+  `stds=[0.01, 0.05]`, `persistence=[0.95, 0.90]`).
+- **Findings:**
+  - **Recovered parameters:** both converge close to the true values and to each other (our
+    `stds≈[0.0101, 0.0494]` vs hmmlearn's `≈[0.0104, 0.0498]`).
+  - **Log-likelihood:** agree to within ~0.02% relative (e.g. `7518.09` vs `7516.57` on this run) — not
+    identical, because each implementation follows its own independent path through a non-convex
+    optimization (EM only guarantees local-optimum convergence, not a unique one).
+  - **Decoded states (Viterbi):** ~99.5% agreement.
+  - **Posterior probabilities:** median absolute difference `<0.001`; only a small fraction of time
+    steps (near regime-transition boundaries, where both models are genuinely uncertain) differ by more
+    than 0.05 — consistent with the small parameter differences above compounding at ambiguous points.
+  - **Performance:** hmmlearn fits in milliseconds; our implementation takes seconds on the same data —
+    roughly 500-1000x slower (varies by run; see `examples/compare_hmmlearn_performance.py`).
+- **Why the performance gap:** hmmlearn's inner loops are implemented in Cython/C and vectorized; every
+  algorithm in this project (Forward, Backward, Viterbi, the pairwise posterior) uses explicit Python
+  `for` loops over time steps and states, matching the math term-by-term for
+  [01_ENGINEERING_PHILOSOPHY](01_ENGINEERING_PHILOSOPHY.md#dependency-philosophy)'s
+  understanding-over-speed priority. This is the expected, accepted cost of that priority — not a bug.
+- **Decision:** No implementation changes made as a result of this comparison. The differences are
+  explained, not treated as defects — satisfying the roadmap's "differences fully understood" acceptance
+  criterion for this phase.
+- **Consequences:** If performance ever becomes a real constraint (e.g. very long real-data sequences in
+  Phase 11), vectorizing the inner loops is the known, understood lever — not attempted now, since nothing
+  in the roadmap currently requires it.
+
+---
+
+## D-019 — `hmmlearn` is used directly for applied classical-HMM work from Phase 11 onward
+
+- **Date:** 2026-07-30
+- **Status:** Accepted
+- **Phase:** 11
+- **Context:** D-018 confirmed our from-scratch implementation is statistically consistent with
+  `hmmlearn` but ~500–1000x slower (Python loops vs. Cython/C, a deliberate tradeoff for
+  understanding — see D-018). Phase 11 applies the classical HMM to real TRM data — an application task,
+  not an algorithm-learning task. The Dependency Philosophy's original reason for discouraging
+  `hmmlearn` ("the objective is to understand HMM internals before using existing implementations",
+  [01_ENGINEERING_PHILOSOPHY](01_ENGINEERING_PHILOSOPHY.md#dependency-philosophy)) has been fully met:
+  Phases 1–9 built every internal from scratch, and Phase 10 validated them against this exact library.
+- **Alternatives considered:**
+  - Keep using `HiddenMarkovModel` (our own implementation) for Phase 11 and beyond — consistent with
+    prior phases, but pays the ~500-1000x performance cost for no further learning benefit once applied
+    to real data, where iteration speed (trying different `n_states`, date ranges, preprocessing choices)
+    matters more than it did on fixed synthetic benchmarks.
+  - Switch to `hmmlearn` for practical/applied work going forward, keeping the from-scratch
+    implementation in the codebase as the (already validated, already tested) teaching reference — not
+    deleted, not maintained as the thing actually run against real data. **Chosen.**
+- **Decision:** Phase 11 (TRM) and any future *applied* classical-HMM work use `hmmlearn.hmm.GaussianHMM`
+  directly. This does **not** change Phase 12 (Bayesian HMM) — that remains genuinely new territory using
+  PyMC, per the roadmap, unaffected by this decision. It also does not remove or deprecate
+  `src/bayesian_regime_detector/core/hidden_markov_model.py` or anything it depends on.
+- **Rationale:** The project's own priority order
+  ([00_PROJECT_CHARTER](00_PROJECT_CHARTER.md#guiding-principle)) is understanding first — but
+  understanding of the classical HMM has already been demonstrated (Phases 1–10, all tested, all
+  validated). Continuing to pay a 500-1000x speed cost on real data would not deepen that understanding
+  further; it would only slow down the applied work Phase 11 is actually about.
+- **Consequences:** `hmmlearn` moves from the `validation` optional dependency group to a direct
+  dependency of the applied (Phase 11+) workflow. Test-first pacing (D-008) and commit ownership (D-009)
+  continue to apply to any new code written, but Phase 11 work is expected to move faster and with less
+  of the increment-by-increment teaching cadence used in Phases 1–10, since it is application, not
+  algorithm construction.
+
+---
+
 # Open Decisions (to be resolved before or during the relevant phase)
 
 These are known choices that are **not yet decided**. They are listed here so they are not forgotten;

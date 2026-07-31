@@ -179,7 +179,7 @@ External libraries are introduced only when they add meaningful value.
 |---------|--------|--------|
 | NumPy | Accepted | Efficient numerical computation. |
 | SciPy | Accepted | Reference implementations and numerical utilities. |
-| `hmmlearn` | Discouraged (early stages) | The goal is to understand HMM internals first. Allowed later for validation only (Phase 10). |
+| `hmmlearn` | Accepted for applied work (Phase 11+) | Discouraged through Phases 1–9 so HMM internals would be understood first; allowed for validation only in Phase 10. That understanding goal is met — [D-019](05_DECISION_LOG.md) extends it to practical/applied classical-HMM work (Phase 11's TRM application) going forward. The from-scratch implementation remains in the codebase as the teaching reference and is not deleted. |
 | PyMC | Deferred | Bayesian implementation belongs to a later stage (Phase 12). |
 
 Any change to this table is a decision to be recorded in [05_DECISION_LOG](05_DECISION_LOG.md).
