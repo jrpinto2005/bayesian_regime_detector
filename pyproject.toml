@@ -24,6 +24,10 @@ viz = [
 validation = [
     "hmmlearn>=0.3",
 ]
+applied = [
+    "hmmlearn>=0.3",
+    "pandas>=2.0",
+]
 
 [tool.setuptools.packages.find]
 where = ["src"]
