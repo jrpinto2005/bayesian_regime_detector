@@ -46,7 +46,7 @@ class HiddenMarkovModel:
         hidden_states = np.empty(n_steps, dtype=int)
         observations = np.empty(n_steps, dtype=float)
         hidden_states[0] = rng.choice(self.transition_matrix.n_states, p=self.initial_distribution)
-        observations[0] = self.emissions[0].sample(rng, size=1)[0]
+        observations[0] = self.emissions[hidden_states[0]].sample(rng, size=1)[0]
         for t in range(1, n_steps):
             hidden_states[t] = self.transition_matrix.next_state(rng, hidden_states[t - 1])
             observations[t] = self.emissions[hidden_states[t]].sample(rng, size=1)[0]
