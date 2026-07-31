@@ -449,3 +449,45 @@ guaranteed to produce parameters whose total log-likelihood is at least as high 
 iteration's. This is the roadmap's key unit test — the log-likelihood sequence across iterations must be
 non-decreasing. (The full proof, via Jensen's inequality, is out of scope here; it is verified empirically
 by testing, not re-derived.)
+
+---
+
+# Student-t Emission
+
+## Motivation
+
+Phase 11's TRM analysis found that Gaussian emissions, even *after* conditioning on the regime, still
+leave meaningful excess kurtosis in both regimes (Fisher excess kurtosis $1.01$ and $2.14$; AIC strongly
+favors Student-t over Gaussian by $161.5$ and $142.7$; fitted degrees of freedom $6.0$ and $7.7$ — far
+from the $\nu \to \infty$ limit where Student-t converges to Gaussian). Regime-switching alone does not
+explain this; a heavier-tailed emission does. This motivates a second `EmissionDistribution`.
+
+## Formulation
+
+The Student-t location-scale density, for degrees of freedom $\nu_i$, location $\mu_i$, scale $\sigma_i$:
+
+$$
+b_i(y) = \frac{\Gamma\!\left(\frac{\nu_i+1}{2}\right)}{\Gamma\!\left(\frac{\nu_i}{2}\right)\sqrt{\nu_i \pi}\,\sigma_i} \left(1 + \frac{1}{\nu_i}\left(\frac{y-\mu_i}{\sigma_i}\right)^2\right)^{-\frac{\nu_i+1}{2}}
+$$
+
+$\nu_i$ controls tail weight: as $\nu_i \to \infty$, this converges exactly to $\mathcal{N}(\mu_i,
+\sigma_i^2)$; small $\nu_i$ (below ~10) gives markedly heavier tails — matching what Phase 11 found in
+both TRM regimes. Implemented via `scipy.stats.t`, same reasoning as [D-010](05_DECISION_LOG.md) for
+`GaussianEmission`: the density formula itself is standard, not project-specific learning value.
+
+## Why `fit()` needs numerical optimization, unlike `GaussianEmission`
+
+`GaussianEmission.fit()`'s weighted MLE has a closed form (weighted mean, weighted variance) *because*
+the Gaussian log-likelihood is quadratic in its parameters — differentiating and solving gives an
+explicit formula directly. The Student-t log-likelihood is **not** quadratic in $(\mu_i, \sigma_i,
+\nu_i)$ — no closed-form weighted MLE exists for it.
+
+`StudentTEmission.fit()` instead numerically maximizes the weighted log-likelihood
+
+$$
+\sum_t w_t \log b_i(y_t)
+$$
+
+via `scipy.optimize.minimize` (minimizing the negative). This is not a shortcut around understanding —
+it is the actual, standard way Student-t (and most non-Gaussian distributions) are fit in practice.
+Gaussian's closed form is the special case among distributions, not the norm.
