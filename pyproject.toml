@@ -28,12 +28,19 @@ applied = [
     "hmmlearn>=0.3",
     "pandas>=2.0",
 ]
+bayesian = [
+    "pymc>=5.0",
+    "pymc-extras>=0.1",
+]
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+markers = [
+    "slow: runs real MCMC sampling; not deterministic-fast like the rest of the suite",
+]
 
 [tool.ruff]
 line-length = 100
