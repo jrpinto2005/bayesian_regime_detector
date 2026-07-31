@@ -21,6 +21,9 @@ dev = [
 viz = [
     "matplotlib>=3.8",
 ]
+validation = [
+    "hmmlearn>=0.3",
+]
 
 [tool.setuptools.packages.find]
 where = ["src"]
