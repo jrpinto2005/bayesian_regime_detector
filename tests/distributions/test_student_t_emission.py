@@ -45,9 +45,13 @@ def test_log_pdf_matches_scipy_reference_across_a_range():
 
 
 def test_log_pdf_remains_finite_far_in_the_tail():
+    # Student-t's tails decay polynomially, not exponentially like the Gaussian's -- pdf()
+    # doesn't underflow to exactly 0.0 until x is astronomically large (~1e75 for df=5),
+    # not merely "far" the way 100.0 was enough for GaussianEmission. This is precisely the
+    # heavy-tail property that motivated using Student-t in the first place.
     emission = StudentTEmission(df=5.0, loc=0.0, scale=1.0)
-    assert emission.pdf(1000.0) == 0.0
-    assert np.isfinite(emission.log_pdf(1000.0))
+    assert emission.pdf(1e75) == 0.0
+    assert np.isfinite(emission.log_pdf(1e75))
 
 
 def test_sample_is_reproducible_with_the_same_generator_state():
